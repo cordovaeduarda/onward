@@ -4,6 +4,7 @@ import { createClient, type Session, type SupabaseClient } from "@supabase/supab
 import { useSyncExternalStore } from "react";
 import { emptyProgress, type Progress } from "../progress/model";
 import { getProgress, onProgressChange, setProgress } from "../progress/store";
+import { SUPABASE_KEY, SUPABASE_URL, SYNC_ENABLED } from "./config";
 import { diffProgress, fromRemote, hasChanges, isEmpty, mergeProgress, toProblemRow, type Changes, type RemoteData } from "./model";
 
 /*
@@ -12,12 +13,8 @@ import { diffProgress, fromRemote, hasChanges, isEmpty, mergeProgress, toProblem
  * Without the NEXT_PUBLIC_SUPABASE_* variables the app simply runs in local-only mode.
  */
 
-// The publishable key is meant to be public: it ships to every browser, and row level security
-// limits each signed-in user to their own rows. Env vars override these for other projects;
-// set NEXT_PUBLIC_SUPABASE_URL to "off" to run in local-only mode.
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://eutibrtwsabxjmennhgx.supabase.co";
-const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "sb_publishable_ODL-wPoz5WymIUguKiF_bg_MKaC-qnc";
-export const SYNC_ENABLED = SUPABASE_URL !== "off" && !!SUPABASE_KEY;
+export { SYNC_ENABLED };
+
 const PUSH_DELAY_MS = 800;
 
 let client: SupabaseClient | null = null;

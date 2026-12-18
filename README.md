@@ -38,8 +38,12 @@ Each problem's reference solution is used in two ways. It fills in expected outp
 
 Progress always lives in a local store (and localStorage). When someone is signed in, `src/lib/sync/engine.ts` compares each change with the last synced state and writes only the difference to Supabase. The comparison and merge logic is in `src/lib/sync/model.ts` and is unit tested.
 
-- Schema: `supabase/migrations/0001_progress.sql`. Every table is protected by row level security, so a user can only read and write their own rows.
+- Schema: `supabase/migrations/`. Every table is protected by row level security, so a user can only read and write their own rows.
 - The Supabase URL and **publishable** key are in the code on purpose. That key is meant to be public, and row level security is what protects the data. Override them with `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, or set `NEXT_PUBLIC_SUPABASE_URL=off` for local-only mode.
+
+### Keeping the free database awake
+
+Free Supabase projects pause after a week without activity. The `supabase-keepalive` schedule in `vercel.json` runs a private Vercel function (`src/app/api/keepalive/route.ts`) every Monday and Thursday. That function calls `public.keepalive()`, which just returns the database time.
 
 ## Adding a problem
 
