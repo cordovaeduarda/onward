@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { buttonStyles } from "@/components/ui";
+import { buttonStyles, Logo } from "@/components/ui";
 import { sendMagicLink, useSyncState } from "@/lib/sync/engine";
 
 export function LoginForm() {
@@ -12,10 +12,10 @@ export function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const card = "w-full max-w-sm rounded-xl border border-line bg-surface p-7";
+  const card = "card-edge relative w-full max-w-sm rounded-2xl border border-line bg-surface p-8 shadow-2xl shadow-black/40";
   const brand = (
     <div className="mb-6 flex items-center gap-3">
-      <div className="grid size-9 place-items-center rounded-lg bg-accent font-mono text-xs font-bold text-white">AQ</div>
+      <Logo />
       <div className="leading-tight">
         <div className="text-sm font-semibold text-zinc-100">AlgoQuest</div>
         <div className="text-xs text-zinc-500">Interview prep</div>
@@ -49,7 +49,7 @@ export function LoginForm() {
     return (
       <div className={card}>
         {brand}
-        <h1 className="text-lg font-semibold text-zinc-100">Check your email</h1>
+        <h1 className="text-xl font-semibold tracking-tight text-zinc-50">Check your email</h1>
         <p className="mt-2 text-sm text-zinc-400">
           We sent a sign-in link to <span className="text-zinc-100">{email}</span>. Open it on this device to finish signing in.
         </p>
@@ -73,7 +73,7 @@ export function LoginForm() {
       }}
     >
       {brand}
-      <h1 className="text-lg font-semibold text-zinc-100">Sign in</h1>
+      <h1 className="text-xl font-semibold tracking-tight text-zinc-50">Sign in</h1>
       <p className="mt-1 text-sm text-zinc-500">Get a sign-in link by email. No password needed. Progress you made in this browser is kept.</p>
       <label className="mt-6 block text-xs font-medium text-zinc-400" htmlFor="email">
         Email
@@ -86,10 +86,10 @@ export function LoginForm() {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         placeholder="you@example.com"
-        className="mt-1.5 w-full rounded-md border border-line bg-canvas px-3 py-2 text-sm text-zinc-100 outline-none placeholder:text-zinc-600 focus:border-accent"
+        className="mt-1.5 w-full rounded-lg border border-line bg-canvas px-3 py-2.5 text-sm text-zinc-100 outline-none transition-colors placeholder:text-zinc-600 focus:border-accent focus:ring-2 focus:ring-accent/20"
       />
       {error && <p className="mt-2 text-sm text-rose-400">{error}</p>}
-      <button type="submit" disabled={busy} className={`${buttonStyles.primary} mt-5 w-full justify-center py-2`}>
+      <button type="submit" disabled={busy} className={`${buttonStyles.primary} mt-5 w-full justify-center py-2.5`}>
         {busy ? "Sending…" : "Email me a sign-in link"}
       </button>
       <Link href="/" className="mt-4 block text-center text-xs text-zinc-500 hover:text-zinc-300">

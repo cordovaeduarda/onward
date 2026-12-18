@@ -32,20 +32,20 @@ export function AccountBox() {
     return (
       <Link
         href="/login"
-        className="mx-3 mb-1 flex items-center justify-between rounded-lg border border-dashed border-line px-3.5 py-2.5 text-sm text-zinc-400 transition-colors hover:border-accent/60 hover:text-zinc-100"
+        className="group mx-3 mb-3 flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm text-zinc-400 ring-1 ring-inset ring-line transition-colors hover:bg-white/[0.03] hover:ring-accent/50"
       >
         <span>
           <span className="block font-medium text-zinc-200">Sign in</span>
           <span className="text-xs text-zinc-500">Sync progress across devices</span>
         </span>
-        <span aria-hidden>→</span>
+        <span aria-hidden className="text-zinc-500 transition-transform group-hover:translate-x-0.5 group-hover:text-accent-soft">→</span>
       </Link>
     );
   }
 
   return (
-    <div className="mx-3 mb-1 flex items-center gap-3 rounded-lg px-2 py-2">
-      <div className="grid size-8 shrink-0 place-items-center rounded-full bg-raised text-xs font-semibold uppercase text-zinc-300">
+    <div className="mx-3 mb-3 flex items-center gap-3 rounded-xl px-2 py-1.5">
+      <div className="bg-progress grid size-8 shrink-0 place-items-center rounded-full text-xs font-semibold uppercase text-white">
         {email?.[0] ?? "?"}
       </div>
       <div className="min-w-0 flex-1">
@@ -54,7 +54,7 @@ export function AccountBox() {
           <SyncIndicator />
         </div>
       </div>
-      <button onClick={() => void signOut()} className="rounded-md px-2 py-1 text-xs text-zinc-500 hover:bg-raised hover:text-zinc-200">
+      <button onClick={() => void signOut()} className="rounded-md px-2 py-1 text-xs text-zinc-500 hover:bg-white/[0.05] hover:text-zinc-200">
         Sign out
       </button>
     </div>

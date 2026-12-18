@@ -12,15 +12,19 @@ import {
   ChatIcon,
   CheckIcon,
   CodeIcon,
+  DIFFICULTY_DOT,
   DifficultyBadge,
   ExternalIcon,
   FileIcon,
   LockIcon,
+  PlayIcon,
+  BoltIcon,
+  SendIcon,
 } from "@/components/ui";
 import { Sidebar, SidebarItem, SidebarSection } from "@/components/Sidebar";
 import { describeInput, format } from "@/lib/runner/harness";
 import { runInWorker, type WorkerOutcome } from "@/lib/runner/runInWorker";
-import { isDue, markRevealed, recordPass, REVIEW_INTERVALS_DAYS } from "@/lib/progress/model";
+import { isDue, markRevealed, recordPass, REVIEW_INTERVALS_DAYS, XP_BY_DIFFICULTY } from "@/lib/progress/model";
 import { getProgress, setProgress, useHydrated, useProgress } from "@/lib/progress/store";
 import { isProblemUnlocked, unlockHint } from "@/lib/progress/unlocks";
 import { starterCode } from "@/lib/starter";
@@ -33,10 +37,9 @@ type Tab = "description" | "hints" | "solution" | "interview";
 type Toast = { xp: number; message: string };
 
 const DIFF_ORDER = { easy: 0, medium: 1, hard: 2 };
-const DOT = { easy: "bg-emerald-400", medium: "bg-amber-400", hard: "bg-rose-400" };
 
 function Meta({ children }: { children: React.ReactNode }) {
-  return <span className="font-mono text-[11px] text-zinc-600">{children}</span>;
+  return <span className="text-[11px] tabular-nums text-zinc-600">{children}</span>;
 }
 
 export function Workspace({ problem }: { problem: Problem }) {
@@ -47,10 +50,10 @@ export function Workspace({ problem }: { problem: Problem }) {
   if (!isProblemUnlocked(CATALOG, progress, problem)) {
     return (
       <div className="mx-auto mt-32 max-w-sm text-center">
-        <div className="mx-auto grid size-10 place-items-center rounded-full bg-surface ring-1 ring-line">
-          <LockIcon className="size-4 text-zinc-500" />
+        <div className="mx-auto grid size-12 place-items-center rounded-full bg-accent/10 text-accent-soft ring-1 ring-inset ring-accent/20">
+          <LockIcon className="size-5" />
         </div>
-        <h1 className="mt-4 text-lg font-semibold text-zinc-100">{problem.title} is locked</h1>
+        <h1 className="mt-5 text-xl font-semibold tracking-tight text-zinc-50">{problem.title} is locked</h1>
         <p className="mt-1.5 text-sm text-zinc-500">{unlockHint(CATALOG, progress, problem)}.</p>
         <Link href="/#patterns" className={`${buttonStyles.secondary} mt-6`}>
           <ArrowLeftIcon className="size-3.5" /> Back to patterns
@@ -150,7 +153,7 @@ function Solver({ problem }: { problem: Problem }) {
                     done ? (
                       <CheckIcon className="size-3.5 text-emerald-400" />
                     ) : open ? (
-                      <span className={`size-1.5 rounded-full ${DOT[p.difficulty]}`} />
+                      <span className={`size-1.5 rounded-full ${DIFFICULTY_DOT[p.difficulty]}`} />
                     ) : (
                       <LockIcon className="size-3.5" />
                     )
@@ -162,18 +165,33 @@ function Solver({ problem }: { problem: Problem }) {
         </Sidebar>
 
         <section className="flex w-[40%] min-w-[360px] max-w-[640px] shrink-0 flex-col border-r border-line bg-surface">
-          <div className="flex h-11 shrink-0 items-center gap-3 border-b border-line px-5">
-            <span className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">{tabTitle}</span>
+          <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-6 text-xs text-zinc-500">
+            <span>{pattern.name}</span>
             <span className="text-zinc-700">/</span>
-            <h1 className="truncate text-sm font-semibold text-zinc-100">{problem.title}</h1>
-            <DifficultyBadge difficulty={problem.difficulty} />
+            <span className="font-medium text-zinc-300">{tabTitle}</span>
           </div>
-          {reviewMode && (
-            <div className="border-b border-line bg-accent/10 px-5 py-2 text-xs text-zinc-300">
-              <span className="font-semibold text-zinc-100">Review.</span> Solve it again from a blank editor without looking at the solution.
+          <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-8 pt-6 text-[14px] text-zinc-300">
+            <div className="mb-6">
+              <h1 className="text-[22px] font-semibold leading-tight tracking-tight text-zinc-50">{problem.title}</h1>
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                <DifficultyBadge difficulty={problem.difficulty} />
+                {entry && !reviewMode && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300 ring-1 ring-inset ring-emerald-400/20">
+                    <CheckIcon className="size-3" /> Solved
+                  </span>
+                )}
+                {(!entry || reviewMode) && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.05] px-2 py-0.5 text-[11px] font-medium text-zinc-300 ring-1 ring-inset ring-white/[0.06]">
+                    <BoltIcon className="size-3 text-amber-300" />+{XP_BY_DIFFICULTY[problem.difficulty] / (reviewMode ? 2 : 1)} XP
+                  </span>
+                )}
+              </div>
+              {reviewMode && (
+                <div className="mt-4 rounded-lg bg-accent/10 px-3.5 py-2.5 text-xs leading-relaxed text-zinc-300 ring-1 ring-inset ring-accent/20">
+                  <span className="font-semibold text-accent-soft">Review.</span> Solve it again from a blank editor without looking at the solution.
+                </div>
+              )}
             </div>
-          )}
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 text-[14px] text-zinc-300">
             {tab === "description" && <Description problem={problem} />}
             {tab === "hints" && <Hints problem={problem} />}
             {tab === "solution" && <Solution problem={problem} reviewMode={reviewMode} />}
@@ -182,9 +200,9 @@ function Solver({ problem }: { problem: Problem }) {
         </section>
 
         <section className="flex min-w-0 flex-1 flex-col">
-          <div className="flex h-11 shrink-0 items-stretch border-b border-line bg-canvas pr-2">
-            <div className="flex items-center gap-2 border-r border-line border-t-2 border-t-accent bg-[#1e1e1e] px-4 font-mono text-xs text-zinc-200">
-              <CodeIcon className="size-3.5 text-blue-400" />
+          <div className="flex h-12 shrink-0 items-center border-b border-line bg-canvas pl-3 pr-3">
+            <div className="flex items-center gap-2 rounded-md bg-white/[0.05] px-2.5 py-1 font-mono text-xs text-zinc-300 ring-1 ring-inset ring-white/[0.05]">
+              <CodeIcon className="size-3.5 text-accent-soft" />
               {problem.id}.ts
             </div>
             <div className="ml-auto flex items-center gap-2">
@@ -197,14 +215,14 @@ function Solver({ problem }: { problem: Problem }) {
                 Reset
               </button>
               <button disabled={!!running} onClick={() => run("examples")} className={`${buttonStyles.secondary} py-1 text-xs`} title="Ctrl+Enter">
-                Run
+                <PlayIcon className="size-3.5" /> Run
               </button>
               <button disabled={!!running} onClick={() => run("all")} className={`${buttonStyles.primary} py-1 text-xs`} title="Ctrl+Shift+Enter">
-                Submit
+                <SendIcon className="size-3.5" /> Submit
               </button>
             </div>
           </div>
-          <div className="min-h-0 flex-[3] bg-[#1e1e1e]">
+          <div className="min-h-0 flex-[3] bg-editor">
             <CodeEditor value={code} onChange={onChange} onRun={() => runRef.current("examples")} onSubmit={() => runRef.current("all")} />
           </div>
           <div className="flex min-h-0 flex-[2] flex-col border-t border-line bg-surface">
@@ -216,16 +234,13 @@ function Solver({ problem }: { problem: Problem }) {
       <StatusBar right={<span>ctrl+enter run · ctrl+shift+enter submit</span>}>
         <span>{pattern.name}</span>
         <span className="text-zinc-300">{problem.title}</span>
-        {entry && !reviewMode && (
-          <span className="flex items-center gap-1 text-emerald-400">
-            <CheckIcon className="size-3" /> solved
-          </span>
-        )}
       </StatusBar>
 
       {toast && (
-        <div className="fixed bottom-10 right-4 z-50 flex items-center gap-3 rounded-md border border-line bg-raised px-4 py-2.5 text-sm shadow-2xl shadow-black/50">
-          <span className="rounded bg-accent px-1.5 py-0.5 font-mono text-[11px] font-semibold text-white">+{toast.xp} xp</span>
+        <div className="animate-toast-in fixed bottom-10 right-5 z-50 flex items-center gap-3 rounded-xl border border-line bg-raised/95 py-2.5 pl-2.5 pr-4 text-sm shadow-2xl shadow-black/60 backdrop-blur">
+          <span className="bg-progress inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-white">
+            <BoltIcon className="size-3.5" />+{toast.xp} XP
+          </span>
           <span className="text-zinc-200">{toast.message}</span>
         </div>
       )}
@@ -241,7 +256,7 @@ function Description({ problem }: { problem: Problem }) {
       {examples.map((t, i) => (
         <div key={i}>
           <div className="mb-2 text-sm font-semibold text-zinc-100">Example {i + 1}</div>
-          <div className="space-y-1.5 rounded-md border border-line bg-canvas p-3.5 font-mono text-[13px]">
+          <div className="space-y-1.5 rounded-lg border border-line bg-editor p-4 font-mono text-[13px]">
             <div className="whitespace-pre-wrap break-all">
               <span className="text-zinc-500">Input </span>
               {describeInput(problem, t)}
@@ -275,8 +290,8 @@ function Hints({ problem }: { problem: Problem }) {
     <div className="space-y-3">
       <p className="text-sm text-zinc-500">Hints are free. Take one at a time and try again before taking the next.</p>
       {problem.hints.slice(0, shown).map((h, i) => (
-        <div key={i} className="rounded-md border border-line bg-canvas p-4 text-sm">
-          <div className="mb-1 text-xs font-medium text-zinc-500">Hint {i + 1}</div>
+        <div key={i} className="rounded-lg border border-line bg-canvas p-4 text-sm">
+          <div className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-amber-300/90"><BulbIcon className="size-3.5" /> Hint {i + 1}</div>
           <Markdown text={h} />
         </div>
       ))}
@@ -322,16 +337,16 @@ function Solution({ problem, reviewMode }: { problem: Problem; reviewMode: boole
         <p className="text-sm leading-relaxed">{problem.approach}</p>
       </div>
       <div className="grid grid-cols-2 gap-3 text-sm">
-        <div className="rounded-md border border-line bg-canvas p-3">
+        <div className="rounded-lg border border-line bg-canvas p-3">
           <div className="text-xs text-zinc-500">Time</div>
           <div className="mt-0.5 font-mono text-zinc-100">{problem.complexity.time}</div>
         </div>
-        <div className="rounded-md border border-line bg-canvas p-3">
+        <div className="rounded-lg border border-line bg-canvas p-3">
           <div className="text-xs text-zinc-500">Space</div>
           <div className="mt-0.5 font-mono text-zinc-100">{problem.complexity.space}</div>
         </div>
       </div>
-      <pre className="overflow-x-auto rounded-md border border-line bg-[#1e1e1e] p-4 font-mono text-[13px] leading-relaxed text-zinc-200">{problem.solution}</pre>
+      <pre className="overflow-x-auto rounded-lg border border-line bg-editor p-4 font-mono text-[13px] leading-relaxed text-zinc-200">{problem.solution}</pre>
     </div>
   );
 }
