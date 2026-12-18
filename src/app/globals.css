@@ -35,9 +35,19 @@ body {
 ::-webkit-scrollbar-thumb:hover { background-color: #32323c; }
 ::-webkit-scrollbar-track { background: transparent; }
 
-/* The gradient used for progress fills, the brand mark and XP chips. */
+/* Solid accent fill for progress bars, the brand mark and XP chips. */
 .bg-progress {
-  background-image: linear-gradient(90deg, #6d6aff, #4fb3ff);
+  background-color: var(--color-accent);
+}
+
+/* Tailwind's reset gives buttons the default arrow cursor; show the hand on anything clickable. */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+[role="switch"],
+[role="tab"],
+summary,
+label[for] {
+  cursor: pointer;
 }
 
 /* A faint highlight along a card's top edge, so cards read as raised. */

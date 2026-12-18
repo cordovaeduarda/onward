@@ -231,12 +231,6 @@ function Hero({ progress, due, onBrowse }: { progress: Progress; due: Problem[];
 
   return (
     <Card className="relative overflow-hidden p-7 lg:col-span-2">
-      {/* Decoration: an accent glow in the corner and a dot grid that fades out to the left. */}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_120%_at_100%_0%,rgba(109,106,255,0.22),transparent_60%)]" />
-      <div
-        className="pointer-events-none absolute inset-y-0 right-0 w-1/2 [background-image:radial-gradient(rgba(255,255,255,0.09)_1px,transparent_1px)] [background-size:18px_18px]"
-        style={{ maskImage: "linear-gradient(to left, black, transparent)", WebkitMaskImage: "linear-gradient(to left, black, transparent)" }}
-      />
       <div className="relative">
         {target ? (
           <>

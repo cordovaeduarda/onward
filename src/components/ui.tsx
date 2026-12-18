@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { Difficulty } from "@/lib/types";
 
 /* ---------- Icons (inline, stroke) ---------- */
@@ -58,21 +58,14 @@ export function ProgressBar({ value, max, className = "" }: { value: number; max
   );
 }
 
-/** Circular progress with the accent gradient; children go in the middle. */
+/** Circular progress in the accent color; children go in the middle. */
 export function Ring({ value, max, size = 64, stroke = 6, children }: { value: number; max: number; size?: number; stroke?: number; children?: ReactNode }) {
-  const id = useId();
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const pct = max ? Math.min(1, value / max) : 0;
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90">
-        <defs>
-          <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#6d6aff" />
-            <stop offset="100%" stopColor="#4fb3ff" />
-          </linearGradient>
-        </defs>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgb(255 255 255 / 0.06)" strokeWidth={stroke} />
         {pct > 0 && (
           <circle
@@ -80,7 +73,7 @@ export function Ring({ value, max, size = 64, stroke = 6, children }: { value: n
             cy={size / 2}
             r={r}
             fill="none"
-            stroke={`url(#${id})`}
+            stroke="var(--color-accent)"
             strokeWidth={stroke}
             strokeLinecap="round"
             strokeDasharray={c}
@@ -102,7 +95,7 @@ export function Count({ children }: { children: ReactNode }) {
   return <span className="rounded-full bg-accent/20 px-1.5 text-[10px] font-semibold leading-4 text-accent-soft">{children}</span>;
 }
 
-/** The brand mark: a small gradient tile. */
+/** The brand mark: a small accent tile. */
 export function Logo({ className = "size-9" }: { className?: string }) {
   return (
     <div className={`bg-progress grid shrink-0 place-items-center rounded-[10px] shadow-[0_6px_20px_-6px_rgba(109,106,255,0.7)] ${className}`}>
