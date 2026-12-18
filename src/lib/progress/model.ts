@@ -1,0 +1,161 @@
+import type { Difficulty, Problem } from "../types";
+
+/** Days until the next review after passing at each stage (spaced repetition). */
+export const REVIEW_INTERVALS_DAYS = [1, 3, 7, 21, 60];
+
+export const XP_BY_DIFFICULTY: Record<Difficulty, number> = { easy: 10, medium: 20, hard: 40 };
+export const INTERVIEW_XP_PER_QUESTION = 5;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export interface ProblemProgress {
+  firstSolvedAt: string;
+  lastPassedAt: string;
+  /** Index into REVIEW_INTERVALS_DAYS. */
+  stage: number;
+  nextReviewAt: string;
+  reviews: number;
+  interviewDone: boolean;
+}
+
+export interface Progress {
+  version: 1;
+  xp: number;
+  problems: Record<string, ProblemProgress>;
+  /** Local dates (YYYY-MM-DD) with at least one accepted submission. */
+  activeDays: string[];
+  /** Problems whose reference solution was revealed since their last pass. */
+  revealed: Record<string, true>;
+  drafts: Record<string, string>;
+  settings: { unlockAll: boolean };
+}
+
+export const emptyProgress = (): Progress => ({
+  version: 1,
+  xp: 0,
+  problems: {},
+  activeDays: [],
+  revealed: {},
+  drafts: {},
+  settings: { unlockAll: false },
+});
+
+export function localDay(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+const addDays = (date: Date, days: number) => new Date(date.getTime() + days * DAY_MS);
+
+export function isDue(p: ProblemProgress | undefined, now: Date): boolean {
+  return !!p && new Date(p.nextReviewAt).getTime() <= now.getTime();
+}
+
+export type PassKind = "first-solve" | "review" | "practice";
+
+export interface PassOutcome {
+  progress: Progress;
+  kind: PassKind;
+  xpGained: number;
+}
+
+/**
+ * Applies an accepted submission. First solves and due reviews earn XP and move the
+ * review schedule; extra practice before a review is due earns nothing. Revealing the
+ * solution first means no XP, and the schedule starts over.
+ */
+export function recordPass(progress: Progress, problem: Problem, now: Date): PassOutcome {
+  const existing = progress.problems[problem.id];
+  const revealed = !!progress.revealed[problem.id];
+  const base = XP_BY_DIFFICULTY[problem.difficulty];
+  const nowIso = now.toISOString();
+
+  let kind: PassKind;
+  let xpGained = 0;
+  let entry: ProblemProgress;
+
+  if (!existing) {
+    kind = "first-solve";
+    xpGained = revealed ? 0 : base;
+    entry = {
+      firstSolvedAt: nowIso,
+      lastPassedAt: nowIso,
+      stage: 0,
+      nextReviewAt: addDays(now, REVIEW_INTERVALS_DAYS[0]).toISOString(),
+      reviews: 0,
+      interviewDone: false,
+    };
+  } else if (isDue(existing, now)) {
+    kind = "review";
+    xpGained = revealed ? 0 : Math.ceil(base / 2);
+    const stage = revealed ? 0 : Math.min(existing.stage + 1, REVIEW_INTERVALS_DAYS.length - 1);
+    entry = {
+      ...existing,
+      lastPassedAt: nowIso,
+      stage,
+      nextReviewAt: addDays(now, REVIEW_INTERVALS_DAYS[stage]).toISOString(),
+      reviews: existing.reviews + 1,
+    };
+  } else {
+    kind = "practice";
+    entry = { ...existing, lastPassedAt: nowIso };
+  }
+
+  const today = localDay(now);
+  const { [problem.id]: _cleared, ...revealedRest } = progress.revealed;
+  void _cleared;
+  return {
+    kind,
+    xpGained,
+    progress: {
+      ...progress,
+      xp: progress.xp + xpGained,
+      problems: { ...progress.problems, [problem.id]: entry },
+      activeDays: progress.activeDays.includes(today) ? progress.activeDays : [...progress.activeDays, today],
+      revealed: revealedRest,
+    },
+  };
+}
+
+export function markRevealed(progress: Progress, problemId: string): Progress {
+  return { ...progress, revealed: { ...progress.revealed, [problemId]: true } };
+}
+
+/** Awards interview XP once per problem, for the questions the user answered well. */
+export function completeInterview(progress: Progress, problemId: string, correct: number): { progress: Progress; xpGained: number } {
+  const entry = progress.problems[problemId];
+  if (!entry || entry.interviewDone) return { progress, xpGained: 0 };
+  const xpGained = correct * INTERVIEW_XP_PER_QUESTION;
+  return {
+    xpGained,
+    progress: {
+      ...progress,
+      xp: progress.xp + xpGained,
+      problems: { ...progress.problems, [problemId]: { ...entry, interviewDone: true } },
+    },
+  };
+}
+
+/** Level L starts at 50·L·(L−1) XP: 0, 100, 300, 600, 1000, … */
+export function levelInfo(xp: number): { level: number; current: number; needed: number } {
+  let level = 1;
+  while (50 * (level + 1) * level <= xp) level++;
+  const start = 50 * level * (level - 1);
+  const next = 50 * (level + 1) * level;
+  return { level, current: xp - start, needed: next - start };
+}
+
+/** Consecutive active days ending today (or yesterday, so the streak survives until tonight). */
+export function streak(activeDays: string[], now: Date): number {
+  const days = new Set(activeDays);
+  let cursor = now;
+  if (!days.has(localDay(cursor))) cursor = addDays(cursor, -1);
+  let count = 0;
+  while (days.has(localDay(cursor))) {
+    count++;
+    cursor = addDays(cursor, -1);
+  }
+  return count;
+}
