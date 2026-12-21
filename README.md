@@ -9,7 +9,7 @@
 Big O, and the way forward: 67 classic problems on a guided path, with tests in the browser,<br>
 reviews that come back at the right time, and the questions an interviewer would ask next.
 
-[**Open the app**](https://algoquest-two.vercel.app) · no account needed
+[**Open the app**](https://o-n-ward.vercel.app) · no account needed
 
 ![Next.js](https://img.shields.io/badge/Next.js_16-1f1f1e?logo=nextdotjs&logoColor=white)
 ![React](https://img.shields.io/badge/React_19-1f1f1e?logo=react&logoColor=61dafb)
@@ -75,8 +75,8 @@ flowchart LR
 ## Run it locally
 
 ```bash
-git clone https://github.com/cordovaeduarda/algoquest.git
-cd algoquest
+git clone https://github.com/cordovaeduarda/onward.git
+cd onward
 npm install
 npm run dev     # http://localhost:3000
 ```
