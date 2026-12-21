@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { HighlightedCode } from "@/components/HighlightedCode";
 import { Markdown } from "@/components/Markdown";
 import { buttonStyles, CodeIcon, ExternalIcon, PlayIcon, SendIcon, Tabs } from "@/components/ui";
 import type { Plan } from "@/lib/progress/journal";
@@ -198,7 +199,7 @@ function Solution({ problem, reviewMode }: { problem: Problem; reviewMode: boole
           </div>
         ))}
       </dl>
-      <pre className="overflow-x-auto rounded-md border border-soft bg-inset px-3.5 py-3 font-mono text-[13px] leading-relaxed text-ink">{problem.solution.trim()}</pre>
+      <pre className="overflow-x-auto rounded-md border border-soft bg-inset px-3.5 py-3 font-mono text-[13px] leading-relaxed text-ink"><HighlightedCode code={problem.solution.trim()} /></pre>
     </div>
   );
 }

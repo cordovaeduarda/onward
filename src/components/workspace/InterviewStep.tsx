@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CATALOG } from "@/content";
+import { HighlightedCode } from "@/components/HighlightedCode";
 import { ArrowUpIcon, buttonStyles, Fold, FoldArrow, StepNode } from "@/components/ui";
 import { getInterview, saveInterview, type InterviewNotes, type Rating } from "@/lib/progress/journal";
 import { completeInterview, interviewXp } from "@/lib/progress/model";
@@ -10,10 +11,10 @@ import { getProgress, setProgress, useProgress } from "@/lib/progress/store";
 import { nextNewProblem } from "@/lib/progress/unlocks";
 import type { Problem } from "@/lib/types";
 
-const RATINGS: { id: Rating; label: string }[] = [
-  { id: "missed", label: "Missed it" },
-  { id: "partly", label: "Partly" },
-  { id: "got", label: "Got it" },
+const RATINGS: { id: Rating; label: string; selected: string }[] = [
+  { id: "missed", label: "Missed it", selected: "border-bad bg-bad text-canvas" },
+  { id: "partly", label: "Partly", selected: "border-[#dcb055] bg-[#dcb055] text-[#252523]" },
+  { id: "got", label: "Got it", selected: "border-good bg-good text-canvas" },
 ];
 const NO_ANSWER = "I don't know yet.";
 
@@ -95,7 +96,7 @@ export function InterviewStep({
               <FoldArrow open={showCode} />
             </button>
             <Fold open={showCode}>
-              <pre className="max-h-[42vh] overflow-auto border-t border-line bg-inset px-5 py-4 font-mono text-[13px] leading-[1.65] text-ink">{code.trimEnd()}</pre>
+              <pre className="max-h-[42vh] overflow-auto border-t border-line bg-inset px-5 py-4 font-mono text-[13px] leading-[1.65] text-ink"><HighlightedCode code={code.trimEnd()} /></pre>
             </Fold>
           </div>
         </div>
@@ -130,7 +131,7 @@ export function InterviewStep({
                             aria-pressed={notes.ratings[i] === r.id}
                             onClick={() => rate(i, r.id)}
                             className={`rounded-full border px-3 py-[3px] text-[13px] transition-colors ${
-                              notes.ratings[i] === r.id ? "border-ink bg-ink text-canvas" : "border-line enabled:hover:bg-selected"
+                              notes.ratings[i] === r.id ? r.selected : "border-line enabled:hover:bg-selected"
                             }`}
                           >
                             {r.label}
