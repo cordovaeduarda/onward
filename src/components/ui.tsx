@@ -31,6 +31,7 @@ export const PanelIcon = icon(<><rect x="2.5" y="3" width="11" height="10" rx="1
 export const CircleIcon = icon(<circle cx="8" cy="8" r="5" />);
 export const CheckIcon = icon(<path d="M3.5 8.5l3 3 6-7" />);
 export const CrossIcon = icon(<path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />);
+export const MinusIcon = icon(<path d="M4 8h8" />);
 export const AlertIcon = icon(<><circle cx="8" cy="8" r="5.5" /><path d="M8 5.2v3.2M8 10.8h.01" /></>);
 export const LockIcon = icon(<><rect x="3.5" y="7" width="9" height="6.5" rx="1" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></>);
 export const ChevronRightIcon = icon(<path d="M6 4l4 4-4 4" />);

@@ -4,18 +4,18 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CATALOG } from "@/content";
 import { HighlightedCode } from "@/components/HighlightedCode";
-import { ArrowUpIcon, buttonStyles, Fold, FoldArrow, StepNode } from "@/components/ui";
+import { ArrowUpIcon, buttonStyles, CheckIcon, CrossIcon, Fold, FoldArrow, MinusIcon, StepNode } from "@/components/ui";
 import { getInterview, saveInterview, type InterviewNotes, type Rating } from "@/lib/progress/journal";
 import { completeInterview, interviewXp } from "@/lib/progress/model";
 import { getProgress, setProgress, useProgress } from "@/lib/progress/store";
 import { nextNewProblem } from "@/lib/progress/unlocks";
 import type { Problem } from "@/lib/types";
 
-const RATINGS: { id: Rating; label: string; selected: string }[] = [
-  { id: "missed", label: "Missed it", selected: "border-bad bg-bad text-canvas" },
-  { id: "partly", label: "Partly", selected: "border-[#dcb055] bg-[#dcb055] text-[#252523]" },
-  { id: "got", label: "Got it", selected: "border-good bg-good text-canvas" },
-];
+const RATINGS = [
+  { id: "missed", label: "Missed it", selected: "border-bad bg-bad text-canvas", line: "bg-bad", Icon: CrossIcon },
+  { id: "partly", label: "Partly", selected: "border-[#dcb055] bg-[#dcb055] text-[#252523]", line: "bg-[#dcb055]", Icon: MinusIcon },
+  { id: "got", label: "Got it", selected: "border-good bg-good text-canvas", line: "bg-good", Icon: CheckIcon },
+] satisfies { id: Rating; [key: string]: unknown }[];
 const NO_ANSWER = "I don't know yet.";
 
 const firstSentence = (text: string) => text.split(/(?<=[.!?])\s+(?=[A-Z])/)[0];
@@ -223,15 +223,21 @@ export function InterviewStep({
         <p className="mb-5 text-[12.5px] text-muted">Comes back when you review this problem.</p>
         <ol>
           {questions.map((question, i) => {
-            const rating = notes.ratings[i];
+            const rating = RATINGS.find((r) => r.id === notes.ratings[i]);
             const current = i === shown - 1 && !rating;
             return (
               <li key={question.q} className="flex gap-3">
                 <div className="flex flex-col items-center">
-                  <StepNode size={24} state={rating ? "done" : current ? "current" : "todo"}>
-                    {i + 1}
-                  </StepNode>
-                  {i < questions.length - 1 && <span className={`min-h-4 w-0.5 flex-1 ${rating ? "bg-good" : "bg-line"}`} />}
+                  {rating ? (
+                    <span role="img" aria-label={rating.label} title={rating.label} className={`grid size-6 shrink-0 place-items-center rounded-full border transition-colors ${rating.selected}`}>
+                      <rating.Icon className="size-3.5" />
+                    </span>
+                  ) : (
+                    <StepNode size={24} state={current ? "current" : "todo"}>
+                      {i + 1}
+                    </StepNode>
+                  )}
+                  {i < questions.length - 1 && <span className={`min-h-4 w-0.5 flex-1 transition-colors ${rating ? rating.line : "bg-line"}`} />}
                 </div>
                 <div className="min-w-0 pb-[18px] pt-0.5">
                   <div className={rating || current ? "font-semibold text-ink" : "line-clamp-2 text-muted"}>{question.q}</div>
