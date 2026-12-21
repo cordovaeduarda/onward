@@ -1,3 +1,4 @@
+import { mergeDrafts } from "../progress/journal";
 import { emptyProgress, type ProblemProgress, type Progress } from "../progress/model";
 
 /* Pure conversion and diff logic between the in-memory Progress and database rows. */
@@ -79,7 +80,8 @@ export const isEmpty = (p: Progress) =>
 /**
  * Combines progress from this browser with the account's progress (first sign-in on a device).
  * Per problem, the most recently passed entry wins; days are unioned; XP takes the larger total
- * (never the sum, so the same work isn't counted twice); the account's drafts win on conflict.
+ * (never the sum, so the same work isn't counted twice); the account's drafts win on conflict,
+ * except day logs, which keep the events of both.
  */
 export function mergeProgress(local: Progress, remote: Progress): Progress {
   const problems = { ...remote.problems };
@@ -93,7 +95,7 @@ export function mergeProgress(local: Progress, remote: Progress): Progress {
     problems,
     activeDays: [...new Set([...remote.activeDays, ...local.activeDays])].sort(),
     revealed: { ...local.revealed, ...remote.revealed },
-    drafts: { ...local.drafts, ...remote.drafts },
+    drafts: mergeDrafts(local.drafts, remote.drafts),
     settings: { unlockAll: local.settings.unlockAll || remote.settings.unlockAll },
   };
 }

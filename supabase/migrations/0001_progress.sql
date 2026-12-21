@@ -1,4 +1,4 @@
--- AlgoQuest: per-user progress.
+-- O(n)ward: per-user progress.
 -- Every table is keyed by the signed-in user and protected by row level security,
 -- so the browser can read and write directly and each user only ever sees their own rows.
 

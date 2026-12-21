@@ -1,111 +1,140 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { levelInfo, streak } from "@/lib/progress/model";
-import { useNow, useProgress } from "@/lib/progress/store";
-import { AccountBox } from "./AccountBox";
-import { FlameIcon, Logo, ProgressBar } from "./ui";
+import { CATALOG, getProblem } from "@/content";
+import { closeMenuOnSmallScreen, setMenuOpen, useMenuOpen } from "@/lib/prefs";
+import { levelInfo } from "@/lib/progress/model";
+import { useHydrated, useNow, useProgress } from "@/lib/progress/store";
+import { dueReviews, isProblemUnlocked, nextNewProblem, problemsInPattern } from "@/lib/progress/unlocks";
+import type { Problem } from "@/lib/types";
+import { AccountLink } from "./AccountLink";
+import { CheckIcon, CircleIcon, HomeIcon, ListIcon, LockIcon, PanelIcon, ProgressBar, ReviewIcon, SettingsIcon, Wordmark, type IconType } from "./ui";
 
-type IconType = (props: { className?: string }) => ReactNode;
-
-/** App sidebar: brand on top, navigation sections in the middle, level card at the bottom. */
-export function Sidebar({ children }: { children: ReactNode }) {
+/** The left menu. Its hidden state is a CSS rule on <html data-menu>, so it never flashes on load. */
+export function Sidebar() {
+  const open = useMenuOpen();
   return (
-    <aside className="flex w-60 shrink-0 flex-col border-r border-line bg-canvas">
-      <Link href="/" className="flex items-center gap-3 px-5 pb-5 pt-5">
-        <Logo />
-        <div className="leading-tight">
-          <div className="text-[15px] font-semibold tracking-tight text-zinc-50">AlgoQuest</div>
-          <div className="text-xs text-zinc-500">Interview prep</div>
+    <div className="menu-space shrink-0">
+      <aside className="menu relative h-dvh overflow-hidden border-r border-line bg-side">
+        <button
+          onClick={() => setMenuOpen(!open)}
+          aria-expanded={open}
+          aria-label={open ? "Hide the menu" : "Show the menu"}
+          title={open ? "Hide the menu" : "Show the menu"}
+          className="absolute right-2.5 top-4 z-10 grid size-8 place-items-center rounded-md text-muted transition-colors hover:bg-hover hover:text-ink"
+        >
+          <PanelIcon />
+        </button>
+        <div className="menu-content flex h-full w-[247px] flex-col overflow-y-auto px-3 py-4">
+          <Link href="/" className="mb-3.5 w-fit px-2.5 py-1">
+            <Wordmark />
+          </Link>
+          <MenuLinks />
         </div>
-      </Link>
-      <nav className="min-h-0 flex-1 space-y-6 overflow-y-auto px-3 pb-2">{children}</nav>
-      <LevelCard />
-      <AccountBox />
-    </aside>
-  );
-}
-
-export function SidebarSection({ title, children }: { title?: ReactNode; children: ReactNode }) {
-  return (
-    <div>
-      {title && <div className="mb-1.5 truncate px-3 text-[11px] font-medium text-zinc-600">{title}</div>}
-      <ul className="space-y-0.5">{children}</ul>
+      </aside>
     </div>
   );
 }
 
-export function SidebarItem({
-  icon: Icon,
-  label,
-  active,
-  onClick,
-  href,
-  badge,
-  trailing,
-  muted,
-}: {
-  icon?: IconType;
-  label: ReactNode;
-  active?: boolean;
-  onClick?: () => void;
-  href?: string;
-  badge?: number;
-  trailing?: ReactNode;
-  muted?: boolean;
-}) {
-  const className = `group relative flex w-full items-center gap-3 rounded-lg px-3 py-[7px] text-left text-[13.5px] transition-colors ${
-    active
-      ? "bg-white/[0.06] font-medium text-zinc-50 before:absolute before:inset-y-2 before:-left-3 before:w-[3px] before:rounded-r-full before:bg-accent"
-      : muted
-        ? "text-zinc-600"
-        : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-100"
-  }`;
-  const content = (
-    <>
-      {Icon && <Icon className={`size-[18px] shrink-0 ${active ? "text-accent-soft" : "text-zinc-500 group-hover:text-zinc-300"}`} />}
-      <span className="min-w-0 flex-1 truncate">{label}</span>
-      {!!badge && <span className="rounded-full bg-accent/20 px-1.5 text-[11px] font-semibold leading-[18px] text-accent-soft">{badge}</span>}
-      {trailing}
-    </>
-  );
-  return (
-    <li>
-      {href ? (
-        <Link href={href} className={className} aria-current={active ? "page" : undefined}>
-          {content}
-        </Link>
-      ) : (
-        <button type="button" onClick={onClick} className={className} aria-current={active ? "page" : undefined}>
-          {content}
-        </button>
-      )}
-    </li>
-  );
-}
-
-function LevelCard() {
+function MenuLinks() {
+  const pathname = usePathname();
+  const hydrated = useHydrated();
   const progress = useProgress();
   const now = useNow();
+  const problem = pathname.startsWith("/problems/") ? getProblem(pathname.split("/")[2]) : undefined;
+  const due = now ? dueReviews(CATALOG, progress, now) : [];
+  const next = nextNewProblem(CATALOG, progress);
   const { level, current, needed } = levelInfo(progress.xp);
-  const days = now ? streak(progress.activeDays, now) : 0;
+
   return (
-    <div className="card-edge mx-3 mb-2 mt-3 rounded-xl border border-line bg-surface p-3.5">
-      <div className="flex items-center justify-between">
-        <span className="text-sm font-semibold text-zinc-100">Level {level}</span>
-        <span className={`flex items-center gap-1 text-xs font-medium ${days > 0 ? "text-orange-300" : "text-zinc-600"}`} title="Day streak">
-          <FlameIcon className="size-3.5" />
-          {days}
-        </span>
+    <>
+      <nav aria-label="Main">
+        <MenuItem href="/" icon={HomeIcon} label="Home" active={pathname === "/"} />
+        <MenuItem href="/problems" icon={ListIcon} label="Problems" active={pathname === "/problems"} />
+        <MenuItem
+          href="/reviews"
+          icon={ReviewIcon}
+          label="Reviews"
+          active={pathname === "/reviews"}
+          trailing={due.length > 0 && <span className="rounded-full bg-track px-[7px] text-xs leading-[18px]">{due.length}</span>}
+        />
+        <MenuItem href="/settings" icon={SettingsIcon} label="Settings" active={pathname === "/settings"} />
+      </nav>
+
+      {/* Progress is only known in the browser, so the rest waits for it instead of showing defaults. */}
+      {hydrated && (
+        <>
+          {problem ? (
+            <nav aria-label="Problems in this pattern">
+              <MenuLabel>{CATALOG.patterns.find((p) => p.id === problem.pattern)!.name}</MenuLabel>
+              {problemsInPattern(CATALOG, problem.pattern).map((p) => (
+                <SiblingItem key={p.id} problem={p} active={p.id === problem.id} />
+              ))}
+            </nav>
+          ) : (
+            (due.length > 0 || next) && (
+              <nav aria-label="Up next">
+                <MenuLabel>Up next</MenuLabel>
+                {due.slice(0, 3).map((p) => (
+                  <MenuItem key={p.id} href={`/problems/${p.id}`} icon={ReviewIcon} label={p.title} />
+                ))}
+                {next && <MenuItem href={`/problems/${next.id}`} icon={CircleIcon} label={next.title} />}
+              </nav>
+            )
+          )}
+          <div className="mt-auto px-2.5 pb-2.5 pt-4">
+            <div className="mb-1.5 flex items-center justify-between">
+              <span className="font-semibold text-ink">Level {level}</span>
+              <span className="text-[12.5px] tabular-nums text-muted">
+                {current} / {needed} XP
+              </span>
+            </div>
+            <ProgressBar value={current} max={needed} label={`Progress to level ${level + 1}`} />
+          </div>
+          <AccountLink />
+        </>
+      )}
+    </>
+  );
+}
+
+const MenuLabel = ({ children }: { children: ReactNode }) => <div className="px-2.5 pb-1.5 pt-[18px] text-xs font-semibold text-muted">{children}</div>;
+
+const itemStyle = "flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 transition-colors";
+
+function MenuItem({ href, icon: Icon, label, active, trailing }: { href: string; icon?: IconType; label: string; active?: boolean; trailing?: ReactNode }) {
+  return (
+    <Link
+      href={href}
+      onClick={closeMenuOnSmallScreen}
+      aria-current={active ? "page" : undefined}
+      className={`${itemStyle} ${active ? "bg-selected font-semibold text-ink" : "hover:bg-hover"}`}
+    >
+      {Icon && <Icon />}
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {trailing}
+    </Link>
+  );
+}
+
+function SiblingItem({ problem, active }: { problem: Problem; active: boolean }) {
+  const progress = useProgress();
+  if (!isProblemUnlocked(CATALOG, progress, problem)) {
+    return (
+      <div className={`${itemStyle} text-muted opacity-70`}>
+        <span className="min-w-0 flex-1 truncate">{problem.title}</span>
+        <LockIcon className="size-3.5" />
       </div>
-      <ProgressBar value={current} max={needed} className="mt-2.5" />
-      <div className="mt-2 flex justify-between text-[11px] text-zinc-500">
-        <span className="tabular-nums">
-          {current} / {needed} XP
-        </span>
-        <span>Level {level + 1}</span>
-      </div>
-    </div>
+    );
+  }
+  return (
+    <MenuItem
+      href={`/problems/${problem.id}`}
+      label={problem.title}
+      active={active}
+      trailing={progress.problems[problem.id] && <CheckIcon className="size-4 text-good" />}
+    />
   );
 }

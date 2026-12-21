@@ -1,135 +1,183 @@
 import type { ReactNode } from "react";
 import type { Difficulty } from "@/lib/types";
 
-/* ---------- Icons (inline, stroke) ---------- */
+/* ---------- Icons (16px grid, stroke) ---------- */
 
-const icon = (path: ReactNode) =>
-  function Icon({ className = "size-4" }: { className?: string }) {
+export type IconType = (props: { className?: string }) => ReactNode;
+
+const icon = (path: ReactNode, solid = false): IconType =>
+  function Icon({ className = "size-4" }) {
     return (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+      <svg
+        viewBox="0 0 16 16"
+        fill={solid ? "currentColor" : "none"}
+        stroke={solid ? "none" : "currentColor"}
+        strokeWidth={1.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={`shrink-0 ${className}`}
+        aria-hidden
+      >
         {path}
       </svg>
     );
   };
 
-export const LockIcon = icon(<><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>);
-export const CheckIcon = icon(<path d="M5 12.5l4.5 4.5L19 7.5" />);
-export const RepeatIcon = icon(<><path d="M17 2l3 3-3 3" /><path d="M4 11V9a4 4 0 0 1 4-4h12" /><path d="M7 22l-3-3 3-3" /><path d="M20 13v2a4 4 0 0 1-4 4H4" /></>);
-export const CircleIcon = icon(<circle cx="12" cy="12" r="7" />);
-export const ArrowLeftIcon = icon(<path d="M19 12H5M11 18l-6-6 6-6" />);
-export const ArrowRightIcon = icon(<path d="M5 12h14M13 6l6 6-6 6" />);
-export const ExternalIcon = icon(<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />);
-export const HomeIcon = icon(<><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></>);
-export const LayersIcon = icon(<><path d="M12 3l9 5-9 5-9-5 9-5z" /><path d="M3 13l9 5 9-5" /></>);
-export const SettingsIcon = icon(<><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></>);
-export const FileIcon = icon(<><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></>);
-export const BulbIcon = icon(<><path d="M9 18h6M10 21h4" /><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z" /></>);
-export const CodeIcon = icon(<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14" />);
-export const ChatIcon = icon(<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />);
-export const FlameIcon = icon(<path d="M12 3c.5 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.5 1 2.5 2 3-.5-3 0-5.5 1-8.5z" />);
-export const BoltIcon = icon(<path d="M13 3L5 13.5h6L10 21l8-10.5h-6L13 3z" />);
-export const TargetIcon = icon(<><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="4" /><circle cx="12" cy="12" r=".6" fill="currentColor" /></>);
-export const PlayIcon = icon(<path d="M8 5.5v13l10-6.5-10-6.5z" />);
-export const SendIcon = icon(<path d="M4 12l16-8-6 16-2.5-6.5L4 12z" />);
+export const HomeIcon = icon(<path d="M2.5 7.5L8 3l5.5 4.5V13h-4V9.5h-3V13h-4z" />);
+export const ListIcon = icon(<path d="M6 4h7M6 8h7M6 12h7M3 4h.01M3 8h.01M3 12h.01" />);
+export const ReviewIcon = icon(<path d="M13 8a5 5 0 1 1-1.5-3.5L13 6M13 3v3h-3" />);
+export const SettingsIcon = icon(<><path d="M2.5 5h6M11.5 5h2M2.5 11h2M7.5 11h6" /><circle cx="10" cy="5" r="1.5" /><circle cx="6" cy="11" r="1.5" /></>);
+export const PanelIcon = icon(<><rect x="2.5" y="3" width="11" height="10" rx="1.5" /><path d="M6.5 3v10" /></>);
+export const CircleIcon = icon(<circle cx="8" cy="8" r="5" />);
+export const CheckIcon = icon(<path d="M3.5 8.5l3 3 6-7" />);
+export const CrossIcon = icon(<path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />);
+export const AlertIcon = icon(<><circle cx="8" cy="8" r="5.5" /><path d="M8 5.2v3.2M8 10.8h.01" /></>);
+export const LockIcon = icon(<><rect x="3.5" y="7" width="9" height="6.5" rx="1" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></>);
+export const ChevronRightIcon = icon(<path d="M6 4l4 4-4 4" />);
+export const ChevronLeftIcon = icon(<path d="M10 4L6 8l4 4" />);
+export const ChatIcon = icon(<path d="M2.5 3h11v8H8l-3 2.5V11H2.5z" />);
+export const CodeIcon = icon(<path d="M5.5 4.5L2 8l3.5 3.5M10.5 4.5L14 8l-3.5 3.5" />);
+export const ExternalIcon = icon(<path d="M6.5 3.5H3v9.5h9.5V9.5M9.5 3h3.5v3.5M13 3L7.5 8.5" />);
+export const PlayIcon = icon(<path d="M4 2.8v10.4L13 8z" />, true);
+export const SendIcon = icon(<path d="M14 2L1.8 6.7l4.7 2.8L9.3 14zM6.5 9.5L14 2" />);
+export const ArrowUpIcon = icon(<path d="M8 13V3.5M4 7.5l4-4 4 4" />);
 
-/* ---------- Building blocks ---------- */
+/* ---------- Brand ---------- */
 
-const DIFFICULTY_PILL: Record<Difficulty, string> = {
-  easy: "bg-emerald-400/10 text-emerald-300 ring-emerald-400/20",
-  medium: "bg-amber-400/10 text-amber-300 ring-amber-400/20",
-  hard: "bg-rose-400/10 text-rose-300 ring-rose-400/20",
-};
-export const DIFFICULTY_DOT: Record<Difficulty, string> = { easy: "bg-emerald-400", medium: "bg-amber-400", hard: "bg-rose-400" };
-
-export function DifficultyBadge({ difficulty }: { difficulty: Difficulty }) {
+/** The O of Big O, followed by an arrow forward. Same drawing as app/icon.svg. */
+export function Wordmark() {
   return (
-    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium capitalize ring-1 ring-inset ${DIFFICULTY_PILL[difficulty]}`}>
-      {difficulty}
+    <span className="flex items-center gap-2 text-base font-semibold text-ink">
+      <svg viewBox="0 0 32 32" className="size-[22px] shrink-0" aria-hidden>
+        <rect width="32" height="32" rx="8" className="fill-primary" />
+        <g fill="none" stroke="#fff" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12.5" cy="16" r="6.6" />
+          <path d="M22.4 10L27 16l-4.6 6" />
+        </g>
+      </svg>
+      <span>
+        O<span className="text-accent">(n)</span>ward
+      </span>
     </span>
   );
 }
 
-export function ProgressBar({ value, max, className = "" }: { value: number; max: number; className?: string }) {
-  const pct = max ? Math.min(100, (value / max) * 100) : 0;
-  return (
-    <div className={`h-1.5 overflow-hidden rounded-full bg-white/[0.06] ${className}`}>
-      <div className="bg-progress h-full rounded-full transition-[width] duration-500" style={{ width: `${pct}%` }} />
-    </div>
-  );
-}
+/* ---------- Class names shared by buttons and links ---------- */
 
-/** Circular progress in the accent color; children go in the middle. */
-export function Ring({ value, max, size = 64, stroke = 6, children }: { value: number; max: number; size?: number; stroke?: number; children?: ReactNode }) {
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const pct = max ? Math.min(1, value / max) : 0;
-  return (
-    <div className="relative shrink-0" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgb(255 255 255 / 0.06)" strokeWidth={stroke} />
-        {pct > 0 && (
-          <circle
-            cx={size / 2}
-            cy={size / 2}
-            r={r}
-            fill="none"
-            stroke="var(--color-accent)"
-            strokeWidth={stroke}
-            strokeLinecap="round"
-            strokeDasharray={c}
-            strokeDashoffset={c * (1 - pct)}
-            className="transition-[stroke-dashoffset] duration-700"
-          />
-        )}
-      </svg>
-      <div className="absolute inset-0 grid place-items-center">{children}</div>
-    </div>
-  );
-}
+const button = "inline-flex items-center justify-center whitespace-nowrap rounded-md border px-3.5 py-1.5 font-medium transition-colors disabled:opacity-60";
+export const buttonStyles = {
+  primary: `${button} border-transparent bg-primary text-white hover:bg-[#3a77dd]`,
+  secondary: `${button} border-line bg-card text-ink hover:bg-selected`,
+  /** Text only, with a background on hover. */
+  quiet: "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 text-[13px] font-medium text-body transition-colors hover:bg-selected hover:text-ink disabled:opacity-60",
+};
+
+/* ---------- Building blocks ---------- */
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`card-edge rounded-xl border border-line bg-surface ${className}`}>{children}</div>;
+  return <section className={`min-w-0 rounded-[10px] border border-line bg-card ${className}`}>{children}</section>;
 }
 
-export function Count({ children }: { children: ReactNode }) {
-  return <span className="rounded-full bg-accent/20 px-1.5 text-[10px] font-semibold leading-4 text-accent-soft">{children}</span>;
-}
-
-/** The brand mark: a small accent tile. */
-export function Logo({ className = "size-9" }: { className?: string }) {
+export function CardHeader({ title, children }: { title: ReactNode; children?: ReactNode }) {
   return (
-    <div className={`bg-progress grid shrink-0 place-items-center rounded-[10px] shadow-[0_6px_20px_-6px_rgba(109,106,255,0.7)] ${className}`}>
-      <svg viewBox="0 0 24 24" className="size-[55%] text-white" fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-        <path d="M5 19L12 5l7 14" />
-        <path d="M8.5 13h7" />
-      </svg>
+    <div className="flex min-h-12 items-center gap-3 border-b border-line px-4 py-2.5">
+      <h2 className="flex-1 text-base font-semibold text-ink">{title}</h2>
+      {children}
     </div>
   );
 }
 
-/** Segmented tabs, used for secondary panels (e.g. test results / console). */
-export function Tabs<T extends string>({
-  tabs,
-  value,
-  onChange,
-  className = "",
-}: {
-  tabs: { id: T; label: ReactNode }[];
-  value: T;
-  onChange: (id: T) => void;
-  className?: string;
-}) {
+export function PageTitle({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div role="tablist" className={`inline-flex gap-0.5 rounded-lg bg-white/[0.04] p-0.5 ring-1 ring-inset ring-line ${className}`}>
+    <header className="mb-5 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div className="min-w-0 flex-1">
+        <h1 className="text-2xl font-semibold text-ink">{title}</h1>
+        {children && <p className="text-muted">{children}</p>}
+      </div>
+      {action}
+    </header>
+  );
+}
+
+/** Scrolling page body with the standard width. */
+export function Page({ children }: { children: ReactNode }) {
+  return (
+    <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+      <div className="mx-auto max-w-[1080px] px-4 pb-12 pt-7 sm:px-7">{children}</div>
+    </main>
+  );
+}
+
+const DIFFICULTY_COLOR: Record<Difficulty, string> = { easy: "text-good", medium: "text-warn", hard: "text-bad" };
+
+export function DifficultyLabel({ difficulty }: { difficulty: Difficulty }) {
+  return <span className={`text-[12.5px] capitalize ${DIFFICULTY_COLOR[difficulty]}`}>{difficulty}</span>;
+}
+
+export function ProgressBar({ value, max, label }: { value: number; max: number; label: string }) {
+  const pct = max ? Math.min(100, (value / max) * 100) : 0;
+  return (
+    <div role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={max} className="h-1.5 overflow-hidden rounded-full bg-track">
+      <div className="h-full bg-accent transition-[width] duration-500" style={{ width: `${pct}%` }} />
+    </div>
+  );
+}
+
+/** Circular progress (0 to 1). Children go in the middle. */
+export function Ring({ value, size, stroke, children }: { value: number; size: number; stroke: number; children?: ReactNode }) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const circle = { cx: size / 2, cy: size / 2, r, fill: "none", strokeWidth: stroke };
+  return (
+    <span className="relative inline-grid shrink-0 place-items-center" style={{ width: size, height: size }}>
+      <svg viewBox={`0 0 ${size} ${size}`} className="absolute inset-0 -rotate-90" aria-hidden>
+        <circle {...circle} stroke="var(--track)" />
+        {value > 0 && (
+          <circle {...circle} stroke="var(--accent)" strokeDasharray={`${Math.min(1, value) * c} ${c}`} className="transition-[stroke-dasharray] duration-500" />
+        )}
+      </svg>
+      <span className="relative leading-none">{children}</span>
+    </span>
+  );
+}
+
+/** Numbered circle used by the path, the steps and the plan. */
+export function StepNode({ state, children, size = 30 }: { state: "todo" | "current" | "done"; children: ReactNode; size?: number }) {
+  const look = {
+    todo: "border-line bg-card text-muted",
+    current: "border-primary bg-primary text-white",
+    done: "border-line bg-card text-good",
+  }[state];
+  return (
+    <span className={`grid shrink-0 place-items-center rounded-full border font-semibold transition-colors ${size < 28 ? "text-xs" : "text-[13px]"} ${look}`} style={{ width: size, height: size }}>
+      {state === "done" ? <CheckIcon className="size-3.5" /> : children}
+    </span>
+  );
+}
+
+/** Opens downward with an animation. */
+export function Fold({ open, children }: { open: boolean; children: ReactNode }) {
+  return (
+    <div className="fold" data-open={open}>
+      <div>{children}</div>
+    </div>
+  );
+}
+
+export const FoldArrow = ({ open, className = "size-4" }: { open: boolean; className?: string }) => (
+  <ChevronRightIcon className={`text-muted transition-transform duration-200 ${open ? "rotate-90" : ""} ${className}`} />
+);
+
+export function Tabs<T extends string>({ tabs, value, onChange, small }: { tabs: { id: T; label: string }[]; value: T; onChange: (id: T) => void; small?: boolean }) {
+  return (
+    <div role="tablist" className={`-mb-px flex gap-[22px] ${small ? "text-[13px]" : ""}`}>
       {tabs.map((t) => (
         <button
           key={t.id}
           role="tab"
           aria-selected={value === t.id}
           onClick={() => onChange(t.id)}
-          className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-            value === t.id ? "bg-raised text-zinc-100 shadow-sm ring-1 ring-inset ring-white/[0.06]" : "text-zinc-500 hover:text-zinc-300"
-          }`}
+          className={`whitespace-nowrap border-b-2 pb-2.5 pt-2 transition-colors ${value === t.id ? "border-accent font-semibold text-ink" : "border-transparent text-muted hover:text-ink"}`}
         >
           {t.label}
         </button>
@@ -137,11 +185,3 @@ export function Tabs<T extends string>({
     </div>
   );
 }
-
-export const buttonStyles = {
-  primary:
-    "inline-flex items-center gap-1.5 rounded-lg bg-accent px-3.5 py-1.5 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_6px_18px_-8px_rgba(109,106,255,0.9)] transition-colors hover:bg-accent-hover disabled:opacity-50",
-  secondary:
-    "inline-flex items-center gap-1.5 rounded-lg bg-white/[0.06] px-3.5 py-1.5 text-sm font-medium text-zinc-200 ring-1 ring-inset ring-white/[0.06] transition-colors hover:bg-white/[0.1] disabled:opacity-50",
-  ghost: "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm text-zinc-400 transition-colors hover:bg-white/[0.05] hover:text-zinc-200",
-};

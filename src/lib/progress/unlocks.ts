@@ -64,6 +64,11 @@ export function dueReviews(catalog: Catalog, progress: Progress, now: Date): Pro
 
 const DIFFICULTY_ORDER: Record<Difficulty, number> = { easy: 0, medium: 1, hard: 2 };
 
+/** A pattern's problems, easiest first. */
+export function problemsInPattern(catalog: Catalog, pattern: PatternId): Problem[] {
+  return catalog.problems.filter((p) => p.pattern === pattern).sort((a, b) => DIFFICULTY_ORDER[a.difficulty] - DIFFICULTY_ORDER[b.difficulty]);
+}
+
 /** The next new problem to try: earliest pattern first, easiest first. */
 export function nextNewProblem(catalog: Catalog, progress: Progress): Problem | undefined {
   const patternOrder = new Map(catalog.patterns.map((p, i) => [p.id, i]));

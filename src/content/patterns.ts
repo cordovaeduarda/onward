@@ -1,5 +1,17 @@
 import type { Pattern } from "@/lib/types";
 
+/** Names of the stages on the path, one per depth in the prerequisite graph. */
+export const STAGES = [
+  "Start here",
+  "Two ways to scan",
+  "Move through a sequence",
+  "Branch out",
+  "Going deeper",
+  "Search and optimize",
+  "Advanced",
+  "Last step",
+];
+
 /** Ordered roughly by how they're usually learned; `requires` drives the skill tree. */
 export const PATTERNS: Pattern[] = [
   { id: "arrays-hashing", name: "Arrays & Hashing", blurb: "Trade memory for speed with sets, maps and counting.", requires: [] },

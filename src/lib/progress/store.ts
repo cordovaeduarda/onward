@@ -7,14 +7,16 @@ import { emptyProgress, type Progress } from "./model";
  * Progress lives in localStorage for now. Everything goes through `getProgress` /
  * `setProgress`, so swapping in a server-backed store later only touches this file.
  */
-const KEY = "algoquest:progress:v1";
+const KEY = "onward:progress:v1";
+/** From before the app was renamed. Read once, so progress saved back then carries over. */
+const OLD_KEY = "algoquest:progress:v1";
 const listeners = new Set<() => void>();
 const SERVER_SNAPSHOT = emptyProgress();
 let cache: Progress | null = null;
 
 function load(): Progress {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(KEY) ?? localStorage.getItem(OLD_KEY);
     if (!raw) return emptyProgress();
     const parsed = JSON.parse(raw) as Partial<Progress>;
     const base = emptyProgress();

@@ -1,55 +1,133 @@
-# AlgoQuest
+<div align="center">
 
-**Live:** https://algoquest-two.vercel.app
+<img src="docs/logo.svg" width="72" alt="">
 
-Gamified coding-interview practice. 67 classic problems (most of the "Blind 75"), grouped into 17 patterns that unlock in a skill tree. Problems run against real tests in the browser, come back on a spaced-repetition schedule, and finish with the follow-up questions an interviewer would ask.
+# O(n)ward
 
-## Features
+**Practice coding interviews until the pattern is obvious.**
 
-- **Skill tree.** Solve 2 problems in a pattern to unlock the patterns that build on it. Inside a pattern, mediums unlock after an easy and hards after 2 mediums. There's a switch to unlock everything.
-- **Test runner in the browser.** TypeScript is compiled with [sucrase](https://github.com/alangpierce/sucrase) and runs in a Web Worker. The worker is stopped after 5 s, so an infinite loop can't freeze the page. Linked lists and trees are converted from LeetCode-style arrays, in-place (`void`) functions are checked by inspecting the mutated argument, and design problems (`MinStack`, `Trie`, …) run an operation by operation script.
-- **Spaced repetition.** A solved problem comes back after 1, 3, 7, 21 and 60 days and has to be solved again from a blank editor. Revealing the solution first earns no XP and restarts the schedule.
-- **Mock interview.** Each problem has 3 or 4 follow-up questions (complexity, edge cases, trade-offs, variations) with model answers. You rate yourself to earn interview XP.
-- **XP, levels and a daily streak.**
-- **Accounts (optional).** Sign in with an emailed link and your progress syncs through Supabase. Without an account, progress stays in the browser, and it's carried over when you sign in.
+Big O, and the way forward: 67 classic problems on a guided path, with tests in the browser,<br>
+reviews that come back at the right time, and the questions an interviewer would ask next.
 
-## Run it
+[**Open the app**](https://algoquest-two.vercel.app) · no account needed
 
-```bash
-npm install
-npm run dev      # http://localhost:3000
-npm test         # vitest
-npm run build
+![Next.js](https://img.shields.io/badge/Next.js_16-1f1f1e?logo=nextdotjs&logoColor=white)
+![React](https://img.shields.io/badge/React_19-1f1f1e?logo=react&logoColor=61dafb)
+![TypeScript](https://img.shields.io/badge/TypeScript-1f1f1e?logo=typescript&logoColor=3178c6)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_4-1f1f1e?logo=tailwindcss&logoColor=38bdf8)
+![Supabase](https://img.shields.io/badge/Supabase-1f1f1e?logo=supabase&logoColor=3ecf8e)
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/home-light.png">
+  <img src="docs/home-dark.png" alt="Home: the next problem, what's done today, a calendar and the path">
+</picture>
+
+</div>
+
+## Why
+
+Solving a problem once doesn't mean you can solve it a month later, or explain it out loud. O(n)ward treats each problem as three steps, then brings it back until it sticks.
+
+## Three steps per problem
+
+**1. Understand.** Say the problem in your own words, sketch an approach and list what could break it, before writing any code.
+
+![Understand: the problem on the left, a three-part plan on the right](docs/understand.png)
+
+**2. Solve.** Write TypeScript in a real editor. Run tries the examples, Submit runs every test, and a failure shows the input and a diff.
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/solve-light.png">
+  <img src="docs/solve-dark.png" alt="Solve: description, code editor and test results">
+</picture>
+
+**3. Interview.** Answer follow-up questions about complexity, edge cases and trade-offs, compare with a strong answer, and rate yourself. The ones you missed come back at the next review.
+
+![Interview: a question, your answer and a strong answer](docs/interview.png)
+
+## A path, and reviews that keep it fresh
+
+| Path | Reviews |
+| --- | --- |
+| ![The path, with its patterns grouped in stages](docs/path.png) | ![Today's reviews, a calendar and what's coming up](docs/reviews.png) |
+| 17 patterns in 8 stages. Two solves in a pattern open the ones that build on it. You can also unlock everything in Settings. | Solved problems return after 1, 3, 7, 21 and 60 days, from a blank editor. Revealing the solution first earns no XP and restarts the schedule. |
+
+Also: XP and levels, dark and light themes, and optional accounts that sync your progress between devices.
+
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    E[Monaco editor] --> C[sucrase<br/>TypeScript to JavaScript]
+    C --> W[Web Worker<br/>runs the tests]
+    W --> P[Progress store]
+    P <--> L[(localStorage)]
+  end
+  P <-->|only if signed in| S[(Supabase)]
 ```
 
-## How it's organised
+- **Your code never leaves the browser to run.** It's compiled with [sucrase](https://github.com/alangpierce/sucrase) and runs in a Web Worker that is stopped after 5 seconds, so an infinite loop can't freeze the page.
+- **The harness speaks LeetCode.** Arrays become linked lists and trees, in-place functions are checked by the argument they change, and design problems such as `MinStack` run one operation at a time.
+- **The problem bank tests itself.** Every reference solution is checked against the hand-written answers, so a mistake in either one fails `npm test`.
+- **Progress is local first.** When you're signed in, only the difference since the last sync is sent. Signing in merges what's in the browser with what's in the account.
+
+## Run it locally
+
+```bash
+git clone https://github.com/cordovaeduarda/algoquest.git
+cd algoquest
+npm install
+npm run dev     # http://localhost:3000
+```
+
+| Command | What it does |
+| --- | --- |
+| `npm test` | Unit tests, plus a check of every problem |
+| `npm run lint` | ESLint |
+| `npm run build` | Production build |
+
+To run without accounts, set `NEXT_PUBLIC_SUPABASE_URL=off`.
+
+<details>
+<summary><b>Project structure</b></summary>
 
 ```
 src/
-  content/            problem bank (statements in our own words, tests, hints, solutions, interview Q&A)
-  lib/runner/         compile + harness (shared by the browser worker and the tests)
-  lib/progress/       pure progress logic (XP, reviews, unlocks) + localStorage store
-  components/         dashboard, problem workspace, editor (Monaco)
+  app/                routes: home, problems, reviews, settings, login
+  components/         screens and shared UI
+    workspace/        the three steps, the editor and the test panel
+  content/            problems, tests, hints, solutions, interview questions
+  lib/runner/         compiles and runs solutions (worker and unit tests share it)
+  lib/progress/       XP, reviews, unlocks, calendar: pure functions and a small store
+  lib/sync/           what to send to Supabase and how to merge it
+supabase/migrations/  database schema
 ```
 
-Each problem's reference solution is used in two ways. It fills in expected outputs for the large generated tests, and the test suite checks it against every hand-written expected output. A mistake in the data or in the solution fails `npm test`.
+</details>
 
-## Accounts and sync
+<details>
+<summary><b>Accounts and database</b></summary>
 
-Progress always lives in a local store (and localStorage). When someone is signed in, `src/lib/sync/engine.ts` compares each change with the last synced state and writes only the difference to Supabase. The comparison and merge logic is in `src/lib/sync/model.ts` and is unit tested.
+- Sign-in uses an emailed link, so there are no passwords.
+- Row level security protects every table: people can only read and write their own rows.
+- The Supabase URL and **publishable** key are in the code on purpose. That key is meant to be public. To use your own project, apply `supabase/migrations/` and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+- Free Supabase projects pause after a week without activity. A [Vercel Schedule](https://vercel.com/docs/schedules) calls the database every Monday and Thursday to keep it awake.
 
-- Schema: `supabase/migrations/`. Every table is protected by row level security, so a user can only read and write their own rows.
-- The Supabase URL and **publishable** key are in the code on purpose. That key is meant to be public, and row level security is what protects the data. Override them with `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, or set `NEXT_PUBLIC_SUPABASE_URL=off` for local-only mode.
+</details>
 
-### Keeping the free database awake
+<details>
+<summary><b>Adding a problem</b></summary>
 
-Free Supabase projects pause after a week without activity. The `supabase-keepalive` schedule in `vercel.json` runs a private Vercel function (`src/app/api/keepalive/route.ts`) every Monday and Thursday. That function calls `public.keepalive()`, which just returns the database time.
+Add an object to the matching file in `src/content/problems/`. Write `expected` by hand for the examples (`example: true`). For large generated tests, leave it out and the reference solution fills it in. Then run `npm test`.
 
-## Adding a problem
+</details>
 
-Add an object to the matching file in `src/content/problems/`. Hand-write `expected` for the examples (`example: true`) and leave it out for large generated tests. Then run `npm test`.
+## Next
 
-## Roadmap
+- Claude grades interview answers instead of you rating yourself
+- More languages
 
-- Claude grades your interview answers instead of you rating yourself
-- More languages through a sandboxed code runner
+---
+
+<sub>Problem statements are written in our own words and link to the originals. Not affiliated with LeetCode.</sub>

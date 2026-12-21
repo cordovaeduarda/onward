@@ -1,4 +1,5 @@
 import type { Difficulty, Problem } from "../types";
+import { clearInterview, getInterview, logEvent, saveInterview, type InterviewNotes, type Rating } from "./journal";
 
 /** Days until the next review after passing at each stage (spaced repetition). */
 export const REVIEW_INTERVALS_DAYS = [1, 3, 7, 21, 60];
@@ -26,6 +27,7 @@ export interface Progress {
   activeDays: string[];
   /** Problems whose reference solution was revealed since their last pass. */
   revealed: Record<string, true>;
+  /** Code by problem id, plus plans, interview notes and day logs (see journal.ts). */
   drafts: Record<string, string>;
   settings: { unlockAll: boolean };
 }
@@ -49,8 +51,9 @@ export function localDay(date: Date): string {
 
 const addDays = (date: Date, days: number) => new Date(date.getTime() + days * DAY_MS);
 
+/** Reviews are due by day, not by hour: solved on Monday evening means due any time on Tuesday. */
 export function isDue(p: ProblemProgress | undefined, now: Date): boolean {
-  return !!p && new Date(p.nextReviewAt).getTime() <= now.getTime();
+  return !!p && localDay(new Date(p.nextReviewAt)) <= localDay(now);
 }
 
 export type PassKind = "first-solve" | "review" | "practice";
@@ -106,36 +109,42 @@ export function recordPass(progress: Progress, problem: Problem, now: Date): Pas
   const today = localDay(now);
   const { [problem.id]: _cleared, ...revealedRest } = progress.revealed;
   void _cleared;
-  return {
-    kind,
-    xpGained,
-    progress: {
-      ...progress,
-      xp: progress.xp + xpGained,
-      problems: { ...progress.problems, [problem.id]: entry },
-      activeDays: progress.activeDays.includes(today) ? progress.activeDays : [...progress.activeDays, today],
-      revealed: revealedRest,
-    },
+  let next: Progress = {
+    ...progress,
+    xp: progress.xp + xpGained,
+    problems: { ...progress.problems, [problem.id]: entry },
+    activeDays: progress.activeDays.includes(today) ? progress.activeDays : [...progress.activeDays, today],
+    revealed: revealedRest,
   };
+  if (kind === "first-solve") next = logEvent(next, today, { kind: "solve", id: problem.id, xp: xpGained });
+  if (kind === "review") {
+    next = logEvent(next, today, { kind: "review", id: problem.id, xp: xpGained, due: localDay(new Date(existing.nextReviewAt)) });
+    // Each review ends with a fresh interview.
+    next = clearInterview(next, problem.id);
+  }
+  return { kind, xpGained, progress: next };
 }
 
 export function markRevealed(progress: Progress, problemId: string): Progress {
   return { ...progress, revealed: { ...progress.revealed, [problemId]: true } };
 }
 
-/** Awards interview XP once per problem, for the questions the user answered well. */
-export function completeInterview(progress: Progress, problemId: string, correct: number): { progress: Progress; xpGained: number } {
+const RATING_XP: Record<Rating, number> = { got: INTERVIEW_XP_PER_QUESTION, partly: 2, missed: 0 };
+
+export const interviewXp = (ratings: InterviewNotes["ratings"]): number => ratings.reduce((sum, r) => sum + (r ? RATING_XP[r] : 0), 0);
+
+/** Finishes a rated interview. XP is awarded once per problem, for the questions answered well. */
+export function completeInterview(progress: Progress, problemId: string, now: Date): { progress: Progress; xpGained: number } {
   const entry = progress.problems[problemId];
-  if (!entry || entry.interviewDone) return { progress, xpGained: 0 };
-  const xpGained = correct * INTERVIEW_XP_PER_QUESTION;
-  return {
-    xpGained,
-    progress: {
-      ...progress,
-      xp: progress.xp + xpGained,
-      problems: { ...progress.problems, [problemId]: { ...entry, interviewDone: true } },
-    },
-  };
+  const notes = getInterview(progress, problemId);
+  if (!entry || notes.finished) return { progress, xpGained: 0 };
+  const xpGained = entry.interviewDone ? 0 : interviewXp(notes.ratings);
+  const next = saveInterview(
+    { ...progress, xp: progress.xp + xpGained, problems: { ...progress.problems, [problemId]: { ...entry, interviewDone: true } } },
+    problemId,
+    { ...notes, finished: true },
+  );
+  return { xpGained, progress: logEvent(next, localDay(now), { kind: "interview", id: problemId, xp: xpGained }) };
 }
 
 /** Level L starts at 50·L·(L−1) XP: 0, 100, 300, 600, 1000, … */
@@ -145,17 +154,4 @@ export function levelInfo(xp: number): { level: number; current: number; needed:
   const start = 50 * level * (level - 1);
   const next = 50 * (level + 1) * level;
   return { level, current: xp - start, needed: next - start };
-}
-
-/** Consecutive active days ending today (or yesterday, so the streak survives until tonight). */
-export function streak(activeDays: string[], now: Date): number {
-  const days = new Set(activeDays);
-  let cursor = now;
-  if (!days.has(localDay(cursor))) cursor = addDays(cursor, -1);
-  let count = 0;
-  while (days.has(localDay(cursor))) {
-    count++;
-    cursor = addDays(cursor, -1);
-  }
-  return count;
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getProblem } from "@/content";
-import { emptyProgress, recordPass } from "../progress/model";
+import { getDayLog } from "../progress/journal";
+import { emptyProgress, localDay, recordPass } from "../progress/model";
 import type { Problem } from "../types";
 import { diffProgress, fromRemote, hasChanges, isEmpty, mergeProgress, toProblemRow } from "../sync/model";
 
@@ -66,5 +67,14 @@ describe("row conversion", () => {
     expect(back.xp).toBe(progress.xp);
     expect(isEmpty(back)).toBe(false);
     expect(isEmpty(emptyProgress())).toBe(true);
+  });
+});
+
+describe("day logs", () => {
+  it("keep the events of both devices", () => {
+    const local = recordPass(emptyProgress(), p("two-sum"), t0).progress;
+    const remote = recordPass(emptyProgress(), p("contains-duplicate"), t0).progress;
+    const ids = getDayLog(mergeProgress(local, remote), localDay(t0)).map((e) => e.id);
+    expect(ids.sort()).toEqual(["contains-duplicate", "two-sum"]);
   });
 });

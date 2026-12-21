@@ -1,16 +1,15 @@
 import Link from "next/link";
-import { buttonStyles, Logo } from "@/components/ui";
+import { buttonStyles } from "@/components/ui";
 
 export default function NotFound() {
   return (
-    <main className="grid min-h-screen place-items-center px-6 text-center">
+    <main className="grid min-h-dvh flex-1 place-items-center px-6 text-center">
       <div>
-        <Logo className="mx-auto size-11" />
-        <div className="mt-6 font-mono text-sm text-accent-soft">404</div>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-zinc-50">This page doesn&apos;t exist</h1>
-        <p className="mt-2 text-sm text-zinc-500">The link may be old, or the problem may have been renamed.</p>
-        <Link href="/" className={`${buttonStyles.primary} mt-7 px-4 py-2`}>
-          Back to AlgoQuest
+        <p className="font-mono text-muted">404</p>
+        <h1 className="mt-2 text-2xl font-semibold text-ink">This page doesn&apos;t exist</h1>
+        <p className="mb-6 mt-1.5 text-muted">The link may be old, or the problem may have a new name.</p>
+        <Link href="/" className={buttonStyles.primary}>
+          Back to O(n)ward
         </Link>
       </div>
     </main>

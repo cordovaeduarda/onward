@@ -1,67 +1,105 @@
 "use client";
 
 import Editor, { type BeforeMount, type OnMount } from "@monaco-editor/react";
+import { useImperativeHandle, useRef, type Ref } from "react";
+import { useTheme } from "@/lib/prefs";
 import { EDITOR_GLOBALS } from "@/lib/starter";
 
 /** TS diagnostics that are just noise for an empty starter function body. */
 const IGNORED_DIAGNOSTICS = [2355, 2366, 2564, 6133];
 
+/** Same palette as globals.css; Monaco can't read CSS variables. */
+const PALETTES = {
+  dark: { base: "vs-dark", bg: "#1e1e1c", ink: "#f1f0ec", muted: "#8b8980", line: "#41413c", card: "#2c2c29", keyword: "f0857c", type: "7db4f2", string: "a5cf9a", number: "e2b86b", overlay: "#ffffff" },
+  light: { base: "vs", bg: "#ffffff", ink: "#1d1d1b", muted: "#74736b", line: "#d5d5d0", card: "#ffffff", keyword: "b3292b", type: "1a5fb4", string: "2b6a36", number: "8a5a00", overlay: "#000000" },
+} as const;
+
 const beforeMount: BeforeMount = (monaco) => {
   const ts = monaco.languages.typescript.typescriptDefaults;
   ts.setCompilerOptions({
-    target: monaco.languages.typescript.ScriptTarget.ES2022,
+    // Monaco has no ES2022 target, and an unknown one silently falls back to ES5.
+    target: monaco.languages.typescript.ScriptTarget.ESNext,
     lib: ["es2022"],
     strict: true,
     noImplicitAny: false,
     allowNonTsExtensions: true,
   });
   ts.setDiagnosticsOptions({ diagnosticCodesToIgnore: IGNORED_DIAGNOSTICS });
-  ts.setExtraLibs([{ content: EDITOR_GLOBALS, filePath: "file:///algoquest-globals.d.ts" }]);
-  // Matches the app palette (see globals.css) instead of the stock vs-dark gray.
-  monaco.editor.defineTheme("algoquest", {
-    base: "vs-dark",
-    inherit: true,
-    rules: [
-      { token: "comment", foreground: "5c5c6b", fontStyle: "italic" },
-      { token: "keyword", foreground: "a5a3ff" },
-      { token: "string", foreground: "8bd5a8" },
-      { token: "number", foreground: "f5b97a" },
-      { token: "type", foreground: "7cc7ff" },
-      { token: "type.identifier", foreground: "7cc7ff" },
-    ],
-    colors: {
-      "editor.background": "#101014",
-      "editor.foreground": "#e4e4e7",
-      "editorLineNumber.foreground": "#3a3a44",
-      "editorLineNumber.activeForeground": "#a1a1aa",
-      "editor.selectionBackground": "#6d6aff40",
-      "editor.inactiveSelectionBackground": "#6d6aff20",
-      "editorCursor.foreground": "#a5a3ff",
-      "editorIndentGuide.background1": "#ffffff0d",
-      "editorIndentGuide.activeBackground1": "#ffffff1f",
-      "editorBracketMatch.background": "#6d6aff26",
-      "editorBracketMatch.border": "#6d6aff00",
-      "editorWidget.background": "#1b1b21",
-      "editorWidget.border": "#23232b",
-      "editorSuggestWidget.selectedBackground": "#6d6aff33",
-      "scrollbarSlider.background": "#ffffff12",
-      "scrollbarSlider.hoverBackground": "#ffffff1f",
-    },
-  });
+  ts.setExtraLibs([{ content: EDITOR_GLOBALS, filePath: "file:///onward-globals.d.ts" }]);
+
+  for (const [name, p] of Object.entries(PALETTES)) {
+    monaco.editor.defineTheme(`onward-${name}`, {
+      base: p.base,
+      inherit: true,
+      rules: [
+        { token: "", foreground: p.ink.slice(1) },
+        { token: "comment", foreground: p.muted.slice(1) },
+        { token: "keyword", foreground: p.keyword },
+        { token: "string", foreground: p.string },
+        { token: "number", foreground: p.number },
+        { token: "type", foreground: p.type },
+        { token: "type.identifier", foreground: p.type },
+      ],
+      colors: {
+        "editor.background": p.bg,
+        "editor.foreground": p.ink,
+        "editorLineNumber.foreground": p.muted,
+        "editorLineNumber.activeForeground": p.ink,
+        "editor.selectionBackground": "#5b93ee4d",
+        "editor.inactiveSelectionBackground": "#5b93ee26",
+        "editorCursor.foreground": p.ink,
+        "editorIndentGuide.background1": `${p.overlay}10`,
+        "editorIndentGuide.activeBackground1": `${p.overlay}26`,
+        "editorBracketMatch.background": "#5b93ee33",
+        "editorBracketMatch.border": "#00000000",
+        // Brackets in the text color instead of a rainbow.
+        ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [`editorBracketHighlight.foreground${n}`, p.ink])),
+        "editorWidget.background": p.card,
+        "editorWidget.border": p.line,
+        "scrollbarSlider.background": `${p.overlay}18`,
+        "scrollbarSlider.hoverBackground": `${p.overlay}2a`,
+      },
+    });
+  }
 };
 
+export interface CodeEditorHandle {
+  /** Replaces all the code as one step that Ctrl+Z can undo. */
+  replace: (code: string) => void;
+}
+
+/**
+ * The editor owns its text and reports changes. Passing the text back in on every render would
+ * overwrite keystrokes typed while React was still rendering the previous one.
+ */
 export function CodeEditor({
-  value,
+  ref,
+  initialValue,
   onChange,
   onRun,
   onSubmit,
 }: {
-  value: string;
+  ref?: Ref<CodeEditorHandle>;
+  initialValue: string;
   onChange: (value: string) => void;
   onRun: () => void;
   onSubmit: () => void;
 }) {
+  const theme = useTheme();
+  const editorRef = useRef<Parameters<OnMount>[0] | null>(null);
+  useImperativeHandle(ref, () => ({
+    replace: (code) => {
+      const editor = editorRef.current;
+      const model = editor?.getModel();
+      if (!editor || !model) return;
+      editor.pushUndoStop();
+      editor.executeEdits("reset", [{ range: model.getFullModelRange(), text: code }]);
+      editor.pushUndoStop();
+      editor.focus();
+    },
+  }));
   const onMount: OnMount = (editor, monaco) => {
+    editorRef.current = editor;
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => onRun());
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.Enter, () => onSubmit());
   };
@@ -69,26 +107,27 @@ export function CodeEditor({
     <Editor
       height="100%"
       defaultLanguage="typescript"
-      theme="algoquest"
-      value={value}
+      theme={`onward-${theme}`}
+      defaultValue={initialValue}
       onChange={(v) => onChange(v ?? "")}
       beforeMount={beforeMount}
       onMount={onMount}
-      loading={<div className="p-4 text-sm text-zinc-500">Loading editor…</div>}
+      loading={<div className="p-4 text-muted">Loading editor…</div>}
       options={{
         fontSize: 14,
+        lineHeight: 22,
+        fontFamily: '"Cascadia Code", ui-monospace, Menlo, Consolas, monospace',
         minimap: { enabled: false },
         scrollBeyondLastLine: false,
         tabSize: 2,
         automaticLayout: true,
-        padding: { top: 16 },
-        lineHeight: 22,
+        padding: { top: 14 },
         cursorBlinking: "smooth",
         smoothScrolling: true,
         bracketPairColorization: { enabled: false },
         renderLineHighlight: "none",
         lineNumbersMinChars: 3,
-        fontFamily: "var(--font-geist-mono), ui-monospace, monospace",
+        overviewRulerLanes: 0,
       }}
     />
   );

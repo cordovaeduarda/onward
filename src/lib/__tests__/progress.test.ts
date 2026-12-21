@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { CATALOG, getProblem } from "@/content";
 import type { Problem } from "@/lib/types";
+import { daysBetween, monthGrid, reviewsByDay, summarizeDay } from "../progress/calendar";
+import { getDayLog, getInterview, saveInterview, type Rating } from "../progress/journal";
 import {
   completeInterview,
   emptyProgress,
   levelInfo,
+  localDay,
   markRevealed,
   recordPass,
   REVIEW_INTERVALS_DAYS,
-  streak,
   type Progress,
 } from "../progress/model";
 import { dueReviews, isPatternUnlocked, isProblemUnlocked, nextNewProblem, patternTiers } from "../progress/unlocks";
@@ -30,7 +32,7 @@ describe("recordPass", () => {
 
   it("gives nothing for practice before the review is due", () => {
     const first = recordPass(emptyProgress(), p("two-sum"), t0).progress;
-    const again = recordPass(first, p("two-sum"), at(0.5));
+    const again = recordPass(first, p("two-sum"), at(0.25));
     expect(again.kind).toBe("practice");
     expect(again.xpGained).toBe(0);
     expect(again.progress.problems["two-sum"].nextReviewAt).toBe(first.problems["two-sum"].nextReviewAt);
@@ -57,27 +59,62 @@ describe("recordPass", () => {
   });
 });
 
-describe("interview XP", () => {
-  it("is awarded once", () => {
-    const solved = solve(emptyProgress(), "two-sum");
-    const first = completeInterview(solved, "two-sum", 2);
-    expect(first.xpGained).toBe(10);
-    expect(completeInterview(first.progress, "two-sum", 3).xpGained).toBe(0);
+describe("interview", () => {
+  const rate = (progress: Progress, ...ratings: Rating[]) => saveInterview(progress, "two-sum", { answers: ratings.map(() => "…"), ratings });
+
+  it("awards XP once, by how close each answer was", () => {
+    const rated = rate(solve(emptyProgress(), "two-sum"), "got", "partly", "missed");
+    const first = completeInterview(rated, "two-sum", t0);
+    expect(first.xpGained).toBe(7);
+    expect(completeInterview(first.progress, "two-sum", t0).xpGained).toBe(0);
+  });
+
+  it("starts over after a review, without earning XP twice", () => {
+    let progress = completeInterview(rate(solve(emptyProgress(), "two-sum"), "got"), "two-sum", t0).progress;
+    progress = recordPass(progress, p("two-sum"), at(1)).progress;
+    expect(getInterview(progress, "two-sum").ratings).toEqual([]);
+    const again = completeInterview(rate(progress, "got"), "two-sum", at(1));
+    expect(again.xpGained).toBe(0);
+    expect(getDayLog(again.progress, localDay(at(1))).map((e) => e.kind)).toEqual(["review", "interview"]);
   });
 });
 
-describe("levels and streaks", () => {
+describe("calendar", () => {
+  it("fills the ring by reviews done that day, even when the rest are done later", () => {
+    let progress = solve(emptyProgress(), "two-sum", "contains-duplicate");
+    progress = recordPass(progress, p("two-sum"), at(1)).progress;
+    const day = localDay(at(1));
+    expect(summarizeDay(progress, day)).toMatchObject({ reviewsDone: 1, reviewsTotal: 2, ring: 0.5 });
+    progress = recordPass(progress, p("contains-duplicate"), at(2)).progress;
+    expect(summarizeDay(progress, day).ring).toBe(0.5);
+    expect(summarizeDay(progress, localDay(at(2))).ring).toBe(1);
+  });
+
+  it("shows a full ring for a day with new problems and nothing to review, and none for a day off", () => {
+    const progress = solve(emptyProgress(), "two-sum");
+    expect(summarizeDay(progress, localDay(t0)).ring).toBe(1);
+    expect(summarizeDay(progress, localDay(at(-1))).ring).toBe(0);
+  });
+
+  it("moves overdue reviews to today", () => {
+    const progress = solve(emptyProgress(), "two-sum");
+    expect([...reviewsByDay(progress, localDay(at(4)))]).toEqual([[localDay(at(4)), ["two-sum"]]]);
+  });
+
+  it("starts weeks on Monday", () => {
+    const grid = monthGrid(2026, 11); // December 2026 starts on a Tuesday
+    expect(grid.slice(0, 2)).toEqual([null, "2026-12-01"]);
+    expect(grid.filter(Boolean)).toHaveLength(31);
+    expect(daysBetween("2026-12-31", "2027-01-02")).toBe(2);
+  });
+});
+
+describe("levels", () => {
   it("computes levels", () => {
     expect(levelInfo(0)).toEqual({ level: 1, current: 0, needed: 100 });
     expect(levelInfo(100).level).toBe(2);
     expect(levelInfo(299)).toEqual({ level: 2, current: 199, needed: 200 });
     expect(levelInfo(300).level).toBe(3);
-  });
-
-  it("counts consecutive days, surviving until the end of today", () => {
-    expect(streak(["2026-01-08", "2026-01-09", "2026-01-10"], t0)).toBe(3);
-    expect(streak(["2026-01-08", "2026-01-09"], t0)).toBe(2);
-    expect(streak(["2026-01-07"], t0)).toBe(0);
   });
 });
 
