@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { emptyProgress, type Progress } from "./model";
+import { withSchedule } from "./schedule";
 
 /**
  * Progress lives in localStorage for now. Everything goes through `getProgress` /
@@ -20,7 +21,7 @@ function load(): Progress {
     if (!raw) return emptyProgress();
     const parsed = JSON.parse(raw) as Partial<Progress>;
     const base = emptyProgress();
-    return { ...base, ...parsed, settings: { ...base.settings, ...parsed.settings } };
+    return withSchedule({ ...base, ...parsed, settings: { ...base.settings, ...parsed.settings } });
   } catch {
     return emptyProgress();
   }

@@ -39,6 +39,8 @@ export const ChevronLeftIcon = icon(<path d="M10 4L6 8l4 4" />);
 export const ChatIcon = icon(<path d="M2.5 3h11v8H8l-3 2.5V11H2.5z" />);
 export const CodeIcon = icon(<path d="M5.5 4.5L2 8l3.5 3.5M10.5 4.5L14 8l-3.5 3.5" />);
 export const ExternalIcon = icon(<path d="M6.5 3.5H3v9.5h9.5V9.5M9.5 3h3.5v3.5M13 3L7.5 8.5" />);
+export const ClockIcon = icon(<><circle cx="8" cy="8" r="5.5" /><path d="M8 5v3l2 1.5" /></>);
+export const PauseIcon = icon(<path d="M5.5 4v8M10.5 4v8" />);
 export const PlayIcon = icon(<path d="M4 2.8v10.4L13 8z" />, true);
 export const SendIcon = icon(<path d="M14 2L1.8 6.7l4.7 2.8L9.3 14zM6.5 9.5L14 2" />);
 export const ArrowUpIcon = icon(<path d="M8 13V3.5M4 7.5l4-4 4 4" />);
@@ -134,7 +136,7 @@ export function Ring({ value, size, stroke, children }: { value: number; size: n
       <svg viewBox={`0 0 ${size} ${size}`} className="absolute inset-0 -rotate-90" aria-hidden>
         <circle {...circle} stroke="var(--track)" />
         {value > 0 && (
-          <circle {...circle} stroke="var(--accent)" strokeDasharray={`${Math.min(1, value) * c} ${c}`} className="transition-[stroke-dasharray] duration-500" />
+          <circle {...circle} stroke="var(--accent)" strokeDasharray={`${Math.min(1, value) * c} ${c}`} className="ring-fill transition-[stroke-dasharray] duration-500" />
         )}
       </svg>
       <span className="relative leading-none">{children}</span>
@@ -168,6 +170,24 @@ export function Fold({ open, children }: { open: boolean; children: ReactNode })
 export const FoldArrow = ({ open, className = "size-4" }: { open: boolean; className?: string }) => (
   <ChevronRightIcon className={`text-muted transition-transform duration-200 ${open ? "rotate-90" : ""} ${className}`} />
 );
+
+/** A row of options where one is chosen. */
+export function Segmented<T extends string>({ label, options, value, onChange }: { label: string; options: { id: T; label: string }[]; value: T; onChange: (id: T) => void }) {
+  return (
+    <div role="group" aria-label={label} className="flex rounded-lg border border-line p-[3px]">
+      {options.map((o) => (
+        <button
+          key={o.id}
+          aria-pressed={value === o.id}
+          onClick={() => onChange(o.id)}
+          className={`rounded-[5px] px-3 py-1 text-[13px] transition-colors ${value === o.id ? "bg-selected font-semibold text-ink" : "hover:bg-hover"}`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export function Tabs<T extends string>({ tabs, value, onChange, small }: { tabs: { id: T; label: string }[]; value: T; onChange: (id: T) => void; small?: boolean }) {
   return (

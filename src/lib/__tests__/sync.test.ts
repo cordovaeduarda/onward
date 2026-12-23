@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { getProblem } from "@/content";
 import { getDayLog } from "../progress/journal";
 import { emptyProgress, localDay, recordPass } from "../progress/model";
+import { getSchedule, setSchedule } from "../progress/schedule";
 import type { Problem } from "../types";
 import { diffProgress, fromRemote, hasChanges, isEmpty, mergeProgress, toProblemRow } from "../sync/model";
 
@@ -76,5 +77,22 @@ describe("day logs", () => {
     const remote = recordPass(emptyProgress(), p("contains-duplicate"), t0).progress;
     const ids = getDayLog(mergeProgress(local, remote), localDay(t0)).map((e) => e.id);
     expect(ids.sort()).toEqual(["contains-duplicate", "two-sum"]);
+  });
+});
+
+describe("merging review schedules", () => {
+  const passed = (id: "dense" | "daily" | "spaced", when: Date) => recordPass(setSchedule(emptyProgress(), id), p("two-sum"), when).progress;
+
+  it("uses the account's schedule and moves this browser's stages to it", () => {
+    const later = new Date(t0.getTime() + 1000);
+    const local = passed("spaced", later);
+    local.problems["two-sum"] = { ...local.problems["two-sum"], stage: 2 }; // 7 days
+    const merged = mergeProgress(local, passed("dense", t0));
+    expect(getSchedule(merged).id).toBe("dense");
+    expect(getSchedule(merged).days[merged.problems["two-sum"].stage]).toBe(7);
+  });
+
+  it("keeps this browser's schedule when the account is empty", () => {
+    expect(getSchedule(mergeProgress(passed("daily", t0), emptyProgress())).id).toBe("daily");
   });
 });

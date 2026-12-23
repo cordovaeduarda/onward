@@ -10,11 +10,14 @@ import {
   localDay,
   markRevealed,
   recordPass,
-  REVIEW_INTERVALS_DAYS,
   type Progress,
 } from "../progress/model";
+import { milestones } from "../progress/milestones";
+import { getSchedule, SCHEDULES, setSchedule, withSchedule } from "../progress/schedule";
+import { clock, finishAttempt, getTime, saveSpent } from "../progress/timing";
 import { dueReviews, isPatternUnlocked, isProblemUnlocked, nextNewProblem, patternTiers } from "../progress/unlocks";
 
+const DENSE = SCHEDULES[0].days;
 const DAY = 24 * 60 * 60 * 1000;
 const t0 = new Date("2026-01-10T12:00:00");
 const at = (days: number) => new Date(t0.getTime() + days * DAY);
@@ -27,7 +30,7 @@ describe("recordPass", () => {
     const out = recordPass(emptyProgress(), p("two-sum"), t0);
     expect(out.kind).toBe("first-solve");
     expect(out.xpGained).toBe(10);
-    expect(out.progress.problems["two-sum"].nextReviewAt).toBe(at(REVIEW_INTERVALS_DAYS[0]).toISOString());
+    expect(out.progress.problems["two-sum"].nextReviewAt).toBe(at(DENSE[0]).toISOString());
   });
 
   it("gives nothing for practice before the review is due", () => {
@@ -45,7 +48,7 @@ describe("recordPass", () => {
     expect(review.xpGained).toBe(10);
     progress = review.progress;
     expect(progress.problems["3sum"].stage).toBe(1);
-    expect(progress.problems["3sum"].nextReviewAt).toBe(at(1 + REVIEW_INTERVALS_DAYS[1]).toISOString());
+    expect(progress.problems["3sum"].nextReviewAt).toBe(at(1 + DENSE[1]).toISOString());
   });
 
   it("gives no XP and resets the schedule if the solution was revealed", () => {
@@ -56,6 +59,73 @@ describe("recordPass", () => {
     expect(review.xpGained).toBe(0);
     expect(review.progress.problems["3sum"].stage).toBe(0);
     expect(review.progress.revealed["3sum"]).toBeUndefined();
+  });
+});
+
+describe("review schedule", () => {
+  const staged = (stage: number): Progress => {
+    const progress = solve(emptyProgress(), "two-sum");
+    return { ...progress, problems: { "two-sum": { ...progress.problems["two-sum"], stage } } };
+  };
+
+  it("moves progress from before the setting to the default schedule, once", () => {
+    const old = { ...staged(2), drafts: {} }; // third stage of 1, 3, 7, 21, 60
+    const moved = withSchedule(old);
+    expect(getSchedule(moved).id).toBe("dense");
+    expect(DENSE[moved.problems["two-sum"].stage]).toBe(7);
+    expect(moved.problems["two-sum"].nextReviewAt).toBe(old.problems["two-sum"].nextReviewAt);
+    expect(withSchedule(moved)).toBe(moved);
+    expect(withSchedule(emptyProgress()).drafts).toEqual({});
+  });
+
+  it("keeps each problem at the same gap, or the next longer one, when it changes", () => {
+    const daysAfter = (id: "dense" | "daily" | "spaced", stage: number) => {
+      const next = setSchedule(staged(stage), id);
+      return getSchedule(next).days[next.problems["two-sum"].stage];
+    };
+    expect(daysAfter("spaced", 0)).toBe(1);
+    expect(daysAfter("spaced", 2)).toBe(3);
+    expect(daysAfter("daily", 5)).toBe(14);
+    expect(daysAfter("spaced", 7)).toBe(60);
+  });
+
+  it("reviews every day for a week on the daily schedule", () => {
+    let progress = setSchedule(emptyProgress(), "daily");
+    progress = solve(progress, "two-sum");
+    for (let day = 1; day <= 7; day++) {
+      expect(dueReviews(CATALOG, progress, at(day))).toHaveLength(1);
+      progress = recordPass(progress, p("two-sum"), at(day)).progress;
+    }
+    expect(progress.problems["two-sum"].nextReviewAt).toBe(at(14).toISOString());
+  });
+});
+
+describe("timing", () => {
+  it("keeps the fastest time and clears the unfinished attempt", () => {
+    let progress = saveSpent(emptyProgress(), "two-sum", 5000);
+    const first = finishAttempt(progress, "two-sum", 60_000, true);
+    expect(first.isBest).toBe(false);
+    expect(getTime(first.progress, "two-sum")).toEqual({ best: 60_000 });
+    progress = finishAttempt(first.progress, "two-sum", 90_000, true).progress;
+    expect(getTime(progress, "two-sum").best).toBe(60_000);
+    expect(finishAttempt(progress, "two-sum", 30_000, true).isBest).toBe(true);
+    expect(getTime(finishAttempt(progress, "two-sum", 1000, false).progress, "two-sum").best).toBe(60_000);
+  });
+
+  it("formats times", () => {
+    expect([clock(0), clock(65_000), clock(3_725_000)]).toEqual(["0:00", "1:05", "1:02:05"]);
+  });
+});
+
+describe("milestones", () => {
+  const titles = (before: Progress, after: Progress, now = t0) => milestones(CATALOG, before, after, now).map((m) => m.title);
+
+  it("finds new levels, finished patterns and finished reviews", () => {
+    const one = solve(emptyProgress(), "valid-parentheses");
+    expect(titles(emptyProgress(), one)).toEqual([]);
+    expect(titles(one, solve(one, "min-stack"))).toEqual(["Stack complete"]);
+    expect(titles({ ...one, xp: 95 }, { ...one, xp: 105 })).toEqual(["Level 2"]);
+    expect(titles(one, recordPass(one, p("valid-parentheses"), at(1)).progress, at(1))).toEqual(["All reviews done"]);
   });
 });
 
@@ -81,7 +151,7 @@ describe("interview", () => {
 
 describe("calendar", () => {
   it("fills the ring by reviews done that day, even when the rest are done later", () => {
-    let progress = solve(emptyProgress(), "two-sum", "contains-duplicate");
+    let progress = solve(setSchedule(emptyProgress(), "spaced"), "two-sum", "contains-duplicate");
     progress = recordPass(progress, p("two-sum"), at(1)).progress;
     const day = localDay(at(1));
     expect(summarizeDay(progress, day)).toMatchObject({ reviewsDone: 1, reviewsTotal: 2, ring: 0.5 });

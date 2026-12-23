@@ -1,8 +1,6 @@
 import type { Difficulty, Problem } from "../types";
 import { clearInterview, getInterview, logEvent, saveInterview, type InterviewNotes, type Rating } from "./journal";
-
-/** Days until the next review after passing at each stage (spaced repetition). */
-export const REVIEW_INTERVALS_DAYS = [1, 3, 7, 21, 60];
+import { getSchedule, setSchedule } from "./schedule";
 
 export const XP_BY_DIFFICULTY: Record<Difficulty, number> = { easy: 10, medium: 20, hard: 40 };
 export const INTERVIEW_XP_PER_QUESTION = 5;
@@ -12,7 +10,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export interface ProblemProgress {
   firstSolvedAt: string;
   lastPassedAt: string;
-  /** Index into REVIEW_INTERVALS_DAYS. */
+  /** Index into the days of the review schedule (see schedule.ts). */
   stage: number;
   nextReviewAt: string;
   reviews: number;
@@ -74,6 +72,7 @@ export function recordPass(progress: Progress, problem: Problem, now: Date): Pas
   const revealed = !!progress.revealed[problem.id];
   const base = XP_BY_DIFFICULTY[problem.difficulty];
   const nowIso = now.toISOString();
+  const { id: schedule, days } = getSchedule(progress);
 
   let kind: PassKind;
   let xpGained = 0;
@@ -86,19 +85,19 @@ export function recordPass(progress: Progress, problem: Problem, now: Date): Pas
       firstSolvedAt: nowIso,
       lastPassedAt: nowIso,
       stage: 0,
-      nextReviewAt: addDays(now, REVIEW_INTERVALS_DAYS[0]).toISOString(),
+      nextReviewAt: addDays(now, days[0]).toISOString(),
       reviews: 0,
       interviewDone: false,
     };
   } else if (isDue(existing, now)) {
     kind = "review";
     xpGained = revealed ? 0 : Math.ceil(base / 2);
-    const stage = revealed ? 0 : Math.min(existing.stage + 1, REVIEW_INTERVALS_DAYS.length - 1);
+    const stage = revealed ? 0 : Math.min(existing.stage + 1, days.length - 1);
     entry = {
       ...existing,
       lastPassedAt: nowIso,
       stage,
-      nextReviewAt: addDays(now, REVIEW_INTERVALS_DAYS[stage]).toISOString(),
+      nextReviewAt: addDays(now, days[stage]).toISOString(),
       reviews: existing.reviews + 1,
     };
   } else {
@@ -110,7 +109,8 @@ export function recordPass(progress: Progress, problem: Problem, now: Date): Pas
   const { [problem.id]: _cleared, ...revealedRest } = progress.revealed;
   void _cleared;
   let next: Progress = {
-    ...progress,
+    // Stored with the first solve, because stages only mean something next to their schedule.
+    ...setSchedule(progress, schedule),
     xp: progress.xp + xpGained,
     problems: { ...progress.problems, [problem.id]: entry },
     activeDays: progress.activeDays.includes(today) ? progress.activeDays : [...progress.activeDays, today],

@@ -6,7 +6,7 @@ import { CATALOG } from "@/content";
 import { HighlightedCode } from "@/components/HighlightedCode";
 import { ArrowUpIcon, buttonStyles, CheckIcon, CrossIcon, Fold, FoldArrow, MinusIcon, StepNode } from "@/components/ui";
 import { getInterview, saveInterview, type InterviewNotes, type Rating } from "@/lib/progress/journal";
-import { completeInterview, interviewXp } from "@/lib/progress/model";
+import { completeInterview, interviewXp, type Progress } from "@/lib/progress/model";
 import { getProgress, setProgress, useProgress } from "@/lib/progress/store";
 import { nextNewProblem } from "@/lib/progress/unlocks";
 import type { Problem } from "@/lib/types";
@@ -29,13 +29,13 @@ export function InterviewStep({
   problem,
   code,
   solved,
-  onXp,
+  onFinish,
   onSolve,
 }: {
   problem: Problem;
   code: string;
   solved: boolean;
-  onXp: (xp: number, message: string) => void;
+  onFinish: (next: Progress, message: string) => void;
   onSolve: () => void;
 }) {
   const progress = useProgress();
@@ -76,9 +76,8 @@ export function InterviewStep({
 
   const finish = () => {
     const out = completeInterview(getProgress(), problem.id, new Date());
-    setProgress(out.progress);
     const good = notes.ratings.filter((r) => r === "got").length;
-    onXp(out.xpGained, `Interview finished. ${good} of ${questions.length} answered well.`);
+    onFinish(out.progress, `Interview finished. ${good} of ${questions.length} answered well.`);
   };
 
   const left = questions.length - answered;

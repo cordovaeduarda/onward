@@ -1,5 +1,6 @@
 export const THEME_KEY = "onward:theme";
 export const MENU_KEY = "onward:menu";
+export const TIMER_KEY = "onward:timer";
 export const SMALL_SCREEN = "(max-width: 1023px)";
 export const LIGHT = "(prefers-color-scheme: light)";
 

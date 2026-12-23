@@ -100,7 +100,7 @@ function Summary({ result, mode }: { result: RunResult; mode: RunMode }) {
     <>
       <div className="flex flex-wrap items-center">
         <button aria-expanded={open} onClick={() => setOpen(!open)} className={`flex items-center gap-2.5 p-2 ${color}`}>
-          <Icon className="size-3.5" />
+          <Icon className={`size-3.5 ${passed === total ? "draw-check" : ""}`} />
           {passed === total && total > 1 ? `All ${total} ${noun} passed` : `${passed} of ${total} ${noun} passed`}
           <FoldArrow open={open} className="size-3.5" />
         </button>

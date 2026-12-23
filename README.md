@@ -34,7 +34,7 @@ Solving a problem once doesn't mean you can solve it a month later, or explain i
 
 ![Understand: the problem on the left, a three-part plan on the right](docs/understand.png)
 
-**2. Solve.** Write TypeScript in a real editor. Run tries the examples, Submit runs every test, and a failure shows the input and a diff.
+**2. Solve.** Write TypeScript in a real editor. Run tries the examples, Submit runs every test, and a failure shows the input and a diff. A timer keeps your best time, so each review is a chance to beat it.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/solve-light.png">
@@ -50,9 +50,9 @@ Solving a problem once doesn't mean you can solve it a month later, or explain i
 | Path | Reviews |
 | --- | --- |
 | ![The path, with its patterns grouped in stages](docs/path.png) | ![Today's reviews, a calendar and what's coming up](docs/reviews.png) |
-| 17 patterns in 8 stages. Two solves in a pattern open the ones that build on it. You can also unlock everything in Settings. | Solved problems return after 1, 3, 7, 21 and 60 days, from a blank editor. Revealing the solution first earns no XP and restarts the schedule. |
+| 17 patterns in 8 stages. Two solves in a pattern open the ones that build on it. You can also unlock everything in Settings. | Solved problems come back often in the first week, then after 7, 14, 30 and 60 days, from a blank editor. Settings has a daily and a more spaced schedule. Revealing the solution first earns no XP and restarts the schedule. |
 
-Also: XP and levels, dark and light themes, and optional accounts that sync your progress between devices.
+Also: XP and levels, dark and light themes, a layout for coding on a phone, and optional accounts that sync your progress between devices.
 
 ## How it works
 

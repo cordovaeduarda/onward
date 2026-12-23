@@ -4,6 +4,7 @@ import { createClient, type Session, type SupabaseClient } from "@supabase/supab
 import { useSyncExternalStore } from "react";
 import { emptyProgress, type Progress } from "../progress/model";
 import { getProgress, onProgressChange, setProgress } from "../progress/store";
+import { withSchedule } from "../progress/schedule";
 import { SUPABASE_KEY, SUPABASE_URL, SYNC_ENABLED } from "./config";
 import { diffProgress, fromRemote, hasChanges, isEmpty, mergeProgress, toProblemRow, type Changes, type RemoteData } from "./model";
 
@@ -87,7 +88,7 @@ async function signedIn(session: Session) {
   try {
     const remote = fromRemote(await fetchRemote());
     const local = getProgress();
-    const merged = isEmpty(local) ? remote : mergeProgress(local, remote);
+    const merged = isEmpty(local) ? withSchedule(remote) : mergeProgress(local, remote);
     userId = session.user.id;
     lastSynced = remote;
     setProgress(merged); // triggers a push of anything only this browser had

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CATALOG, getPattern, getProblem } from "@/content";
 import { daysBetween, parseDay, reviewsByDay, summarizeDay } from "@/lib/progress/calendar";
 import { localDay, type Progress } from "@/lib/progress/model";
+import { getSchedule } from "@/lib/progress/schedule";
 import { useNow, useProgress } from "@/lib/progress/store";
 import { dueReviews } from "@/lib/progress/unlocks";
 import type { Difficulty } from "@/lib/types";
@@ -24,7 +25,7 @@ export function Reviews() {
 
   return (
     <Page>
-      <PageTitle title="Reviews">Solved problems come back after 1, 3, 7, 21 and 60 days, so you don&apos;t forget them.</PageTitle>
+      <PageTitle title="Reviews">Solved problems come back {getSchedule(progress).text}.</PageTitle>
       <div className="grid gap-5 lg:grid-cols-[1.7fr_1fr]">
         <Today progress={progress} now={now} />
         <ReviewCalendar progress={progress} today={today} />

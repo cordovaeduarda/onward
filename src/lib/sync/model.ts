@@ -1,5 +1,6 @@
 import { mergeDrafts } from "../progress/journal";
 import { emptyProgress, type ProblemProgress, type Progress } from "../progress/model";
+import { getSchedule, setSchedule, withSchedule } from "../progress/schedule";
 
 /* Pure conversion and diff logic between the in-memory Progress and database rows. */
 
@@ -83,7 +84,11 @@ export const isEmpty = (p: Progress) =>
  * (never the sum, so the same work isn't counted twice); the account's drafts win on conflict,
  * except day logs, which keep the events of both.
  */
-export function mergeProgress(local: Progress, remote: Progress): Progress {
+export function mergeProgress(localRaw: Progress, remoteRaw: Progress): Progress {
+  const remote = withSchedule(remoteRaw);
+  // Review stages only compare on the same schedule; the account's choice wins.
+  const hasRemote = Object.keys(remote.problems).length > 0;
+  const local = hasRemote ? setSchedule(withSchedule(localRaw), getSchedule(remote).id) : withSchedule(localRaw);
   const problems = { ...remote.problems };
   for (const [id, entry] of Object.entries(local.problems)) {
     const other = problems[id];

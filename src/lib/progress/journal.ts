@@ -2,13 +2,15 @@ import type { Progress } from "./model";
 
 /*
  * Text that belongs to a problem or a day, stored next to the code drafts so it is saved and
- * synced the same way. Keys: "<problem>" is code, and the prefixes below hold small JSON values.
+ * synced the same way. Keys: "<problem>" is code; prefixed keys hold small JSON values (the ones
+ * below, "time:" in timing.ts and "setting:" in schedule.ts).
  */
 const PLAN = "plan:";
 const INTERVIEW = "interview:";
 const DAY_LOG = "log:";
 
-function read<T>(progress: Progress, key: string, fallback: T): T {
+/** Reads a JSON value stored under a prefixed key. */
+export function readNote<T>(progress: Progress, key: string, fallback: T): T {
   const raw = progress.drafts[key];
   if (!raw) return fallback;
   try {
@@ -18,7 +20,7 @@ function read<T>(progress: Progress, key: string, fallback: T): T {
   }
 }
 
-const write = (progress: Progress, key: string, value: unknown): Progress => ({
+export const writeNote = (progress: Progress, key: string, value: unknown): Progress => ({
   ...progress,
   drafts: { ...progress.drafts, [key]: JSON.stringify(value) },
 });
@@ -36,8 +38,8 @@ function remove(progress: Progress, key: string): Progress {
 export type Plan = [string, string, string];
 export const emptyPlan = (): Plan => ["", "", ""];
 
-export const getPlan = (progress: Progress, problemId: string): Plan => read(progress, PLAN + problemId, emptyPlan());
-export const savePlan = (progress: Progress, problemId: string, plan: Plan): Progress => write(progress, PLAN + problemId, plan);
+export const getPlan = (progress: Progress, problemId: string): Plan => readNote(progress, PLAN + problemId, emptyPlan());
+export const savePlan = (progress: Progress, problemId: string, plan: Plan): Progress => writeNote(progress, PLAN + problemId, plan);
 
 /* ---------- Interview (step 3) ---------- */
 
@@ -52,9 +54,9 @@ export interface InterviewNotes {
 export const emptyInterview = (): InterviewNotes => ({ answers: [], ratings: [] });
 
 export const getInterview = (progress: Progress, problemId: string): InterviewNotes =>
-  read(progress, INTERVIEW + problemId, emptyInterview());
+  readNote(progress, INTERVIEW + problemId, emptyInterview());
 export const saveInterview = (progress: Progress, problemId: string, notes: InterviewNotes): Progress =>
-  write(progress, INTERVIEW + problemId, notes);
+  writeNote(progress, INTERVIEW + problemId, notes);
 export const clearInterview = (progress: Progress, problemId: string): Progress => remove(progress, INTERVIEW + problemId);
 
 /** Indexes of the questions rated below "got it", to look at again during the next review. */
@@ -71,10 +73,10 @@ export interface DayEvent {
   due?: string;
 }
 
-export const getDayLog = (progress: Progress, day: string): DayEvent[] => read(progress, DAY_LOG + day, []);
+export const getDayLog = (progress: Progress, day: string): DayEvent[] => readNote(progress, DAY_LOG + day, []);
 
 export const logEvent = (progress: Progress, day: string, event: DayEvent): Progress =>
-  write(progress, DAY_LOG + day, [...getDayLog(progress, day), event]);
+  writeNote(progress, DAY_LOG + day, [...getDayLog(progress, day), event]);
 
 /** Every logged day, as [day, events]. */
 export const allDayLogs = (progress: Progress): [string, DayEvent[]][] =>

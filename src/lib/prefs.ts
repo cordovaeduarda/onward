@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { LIGHT, MENU_KEY, SMALL_SCREEN, THEME_KEY } from "./prefs-script";
+import { LIGHT, MENU_KEY, SMALL_SCREEN, THEME_KEY, TIMER_KEY } from "./prefs-script";
 
 /*
  * Per-device display preferences. They live as attributes on <html>, so CSS can use them before
@@ -66,4 +66,16 @@ export function setMenuOpen(open: boolean) {
 /** Closes the menu after picking something on a small screen, where it covers the page. */
 export function closeMenuOnSmallScreen() {
   if (matchMedia(SMALL_SCREEN).matches) setMenuOpen(false);
+}
+
+export const useTimerShown = () =>
+  useSyncExternalStore(
+    subscribe,
+    () => localStorage.getItem(TIMER_KEY) !== "hidden",
+    () => true,
+  );
+
+export function setTimerShown(shown: boolean) {
+  localStorage.setItem(TIMER_KEY, shown ? "shown" : "hidden");
+  notify();
 }

@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { setTheme, useThemeChoice, type ThemeChoice } from "@/lib/prefs";
+import { getSchedule, SCHEDULES, setSchedule } from "@/lib/progress/schedule";
 import { resetProgress, setProgress, useHydrated, useProgress } from "@/lib/progress/store";
 import { signOut, useSyncState } from "@/lib/sync/engine";
 import { SYNC_LABEL } from "./AccountLink";
-import { buttonStyles, Card, Page, PageTitle } from "./ui";
+import { buttonStyles, Card, Page, PageTitle, Segmented } from "./ui";
 
 const THEMES: { id: ThemeChoice; label: string }[] = [
   { id: "dark", label: "Dark" },
@@ -16,7 +17,9 @@ const THEMES: { id: ThemeChoice; label: string }[] = [
 
 export function Settings() {
   const hydrated = useHydrated();
-  const { settings } = useProgress();
+  const progress = useProgress();
+  const { settings } = progress;
+  const schedule = getSchedule(progress);
   const theme = useThemeChoice();
   const { status, email } = useSyncState();
   if (!hydrated) return <Page>{null}</Page>;
@@ -32,19 +35,11 @@ export function Settings() {
             onChange={(unlockAll) => setProgress((p) => ({ ...p, settings: { ...p.settings, unlockAll } }))}
           />
         </Row>
+        <Row title="Review schedule" text={`Solved problems come back ${schedule.text}. A change counts from each problem's next review.`}>
+          <Segmented label="Review schedule" options={SCHEDULES} value={schedule.id} onChange={(id) => setProgress((p) => setSchedule(p, id))} />
+        </Row>
         <Row title="Theme" text="Dark, light, or match your computer.">
-          <div role="group" aria-label="Theme" className="flex rounded-lg border border-line p-[3px]">
-            {THEMES.map((t) => (
-              <button
-                key={t.id}
-                aria-pressed={theme === t.id}
-                onClick={() => setTheme(t.id)}
-                className={`rounded-[5px] px-3 py-1 text-[13px] transition-colors ${theme === t.id ? "bg-selected font-semibold text-ink" : "hover:bg-hover"}`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+          <Segmented label="Theme" options={THEMES} value={theme} onChange={setTheme} />
         </Row>
         {status !== "disabled" && (
           <Row title="Account" text={email ? `${email}. ${SYNC_LABEL[status]}.` : "Your progress is saved in this browser. Sign in to use it on other devices."}>
