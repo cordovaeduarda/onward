@@ -63,6 +63,64 @@ const beforeMount: BeforeMount = (monaco) => {
   }
 };
 
+type CodeEditorInstance = Parameters<OnMount>[0];
+
+const keyboardIsOpen = () => document.documentElement.hasAttribute("data-keyboard");
+
+/** iOS only opens the keyboard when a field gains focus during a tap, so a field that kept its focus lets go first. */
+function openKeyboard(editor: CodeEditorInstance) {
+  if (editor.hasTextFocus()) (document.activeElement as HTMLElement | null)?.blur();
+  editor.focus();
+}
+
+/** Phone keyboards replace straight quotes and double hyphens with typographic ones, which aren't valid code. */
+const PLAIN: Record<string, string> = { "\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u2014": "--", "\u2026": "..." };
+
+/** Puts the cursor on the empty line inside a function that has no code yet. */
+function goToBlankLine(editor: CodeEditorInstance) {
+  const model = editor.getModel();
+  const blank = model?.getLinesContent().findIndex((line, i) => i > 0 && line !== "" && !line.trim()) ?? -1;
+  if (model && blank > 0) editor.setPosition({ lineNumber: blank + 1, column: model.getLineMaxColumn(blank + 1) });
+}
+
+function setUpTouch(editor: CodeEditorInstance) {
+  // Start inside the function instead of on its first line.
+  goToBlankLine(editor);
+  if (!matchMedia("(pointer: coarse)").matches) return;
+
+  const node = editor.getDomNode();
+  let start: { x: number; y: number; at: number } | null = null;
+  node?.addEventListener("touchstart", (e) => {
+    const t = e.touches[0];
+    start = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, at: e.timeStamp } : null;
+  }, { passive: true });
+  node?.addEventListener("touchend", (e) => {
+    const t = e.changedTouches[0];
+    const tapped = start && e.timeStamp - start.at < 400 && Math.hypot(t.clientX - start.x, t.clientY - start.y) < 10;
+    if (!tapped) return;
+    if (!keyboardIsOpen()) openKeyboard(editor);
+    // Below the code, a tap means "start writing". Wait until Monaco has moved the cursor itself.
+    const lines = editor.getModel()?.getLineCount() ?? 0;
+    const end = node.getBoundingClientRect().top + editor.getBottomForLineNumber(lines) - editor.getScrollTop();
+    if (t.clientY > end) setTimeout(() => goToBlankLine(editor), 0);
+  }, { passive: true });
+
+  editor.onDidChangeModelContent((e) => {
+    const typed = e.changes.filter((c) => c.text in PLAIN);
+    if (!typed.length || e.isUndoing || e.isRedoing) return;
+    queueMicrotask(() => {
+      editor.executeEdits(
+        "plain-text",
+        typed.map((c) => ({
+          range: { startLineNumber: c.range.startLineNumber, startColumn: c.range.startColumn, endLineNumber: c.range.startLineNumber, endColumn: c.range.startColumn + c.text.length },
+          text: PLAIN[c.text],
+          forceMoveMarkers: true,
+        })),
+      );
+    });
+  });
+}
+
 export interface CodeEditorHandle {
   /** Replaces all the code as one step that Ctrl+Z can undo. */
   replace: (code: string) => void;
@@ -70,6 +128,8 @@ export interface CodeEditorHandle {
   type: (text: string) => void;
   indent: () => void;
   undo: () => void;
+  /** Opens the on-screen keyboard, or closes it. */
+  toggleKeyboard: () => void;
 }
 
 /**
@@ -113,11 +173,18 @@ export function CodeEditor({
       editorRef.current?.focus();
       editorRef.current?.trigger("keys", "undo", null);
     },
+    toggleKeyboard: () => {
+      const editor = editorRef.current;
+      if (!editor) return;
+      if (keyboardIsOpen()) (document.activeElement as HTMLElement | null)?.blur();
+      else openKeyboard(editor);
+    },
   }));
   // Read once: Monaco takes these when it's created.
   const [small] = useState(() => matchMedia("(max-width: 1023px)").matches);
   const onMount: OnMount = (editor, monaco) => {
     editorRef.current = editor;
+    setUpTouch(editor);
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => onRun());
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.Enter, () => onSubmit());
   };

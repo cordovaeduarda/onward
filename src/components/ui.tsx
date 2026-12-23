@@ -39,6 +39,7 @@ export const ChevronLeftIcon = icon(<path d="M10 4L6 8l4 4" />);
 export const ChatIcon = icon(<path d="M2.5 3h11v8H8l-3 2.5V11H2.5z" />);
 export const CodeIcon = icon(<path d="M5.5 4.5L2 8l3.5 3.5M10.5 4.5L14 8l-3.5 3.5" />);
 export const ExternalIcon = icon(<path d="M6.5 3.5H3v9.5h9.5V9.5M9.5 3h3.5v3.5M13 3L7.5 8.5" />);
+export const KeyboardIcon = icon(<><rect x="1.5" y="4" width="13" height="8.5" rx="1.5" /><path d="M4 6.8h.01M6.7 6.8h.01M9.3 6.8h.01M12 6.8h.01M5 9.8h6" /></>);
 export const ClockIcon = icon(<><circle cx="8" cy="8" r="5.5" /><path d="M8 5v3l2 1.5" /></>);
 export const PauseIcon = icon(<path d="M5.5 4v8M10.5 4v8" />);
 export const PlayIcon = icon(<path d="M4 2.8v10.4L13 8z" />, true);

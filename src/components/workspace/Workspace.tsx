@@ -142,7 +142,7 @@ function Steps({ problem }: { problem: Problem }) {
   };
 
   return (
-    <div className="workspace flex min-w-0 flex-1 flex-col">
+    <div className="workspace bg-canvas flex min-w-0 flex-1 flex-col">
       <header className="hide-with-keyboard grid h-[53px] shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-line px-3 sm:px-5">
         <Link href="/problems" className="flex w-fit items-center gap-1 text-muted transition-colors hover:text-ink">
           <ChevronLeftIcon /> <span className="hidden sm:inline">Problems</span>

@@ -140,6 +140,18 @@
     }
   }
 
+  /* The strip behind Safari's floating address bar shows the body, so it continues the key row. */
+  @media (max-width: 1023px) {
+    body:has(.workspace:not([style*="none"]) .code-keys) {
+      background: var(--side);
+    }
+  }
+
+  /* Monaco's own keyboard button; the key row has a smaller one. */
+  .monaco-editor .iPadShowKeyboard {
+    display: none !important;
+  }
+
   /* Important, to win over the display utilities on the same element. */
   [data-keyboard] .hide-with-keyboard {
     display: none !important;
