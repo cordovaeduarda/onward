@@ -1,7 +1,7 @@
 "use client";
 
 import Editor, { type BeforeMount, type OnMount } from "@monaco-editor/react";
-import { useImperativeHandle, useRef, type Ref } from "react";
+import { useImperativeHandle, useRef, useState, type Ref } from "react";
 import { useTheme } from "@/lib/prefs";
 import { EDITOR_GLOBALS } from "@/lib/starter";
 
@@ -66,6 +66,10 @@ const beforeMount: BeforeMount = (monaco) => {
 export interface CodeEditorHandle {
   /** Replaces all the code as one step that Ctrl+Z can undo. */
   replace: (code: string) => void;
+  /** Types text at the cursor, as if it came from the keyboard. */
+  type: (text: string) => void;
+  indent: () => void;
+  undo: () => void;
 }
 
 /**
@@ -97,7 +101,21 @@ export function CodeEditor({
       editor.pushUndoStop();
       editor.focus();
     },
+    type: (text) => {
+      editorRef.current?.focus();
+      editorRef.current?.trigger("keys", "type", { text });
+    },
+    indent: () => {
+      editorRef.current?.focus();
+      editorRef.current?.trigger("keys", "tab", null);
+    },
+    undo: () => {
+      editorRef.current?.focus();
+      editorRef.current?.trigger("keys", "undo", null);
+    },
   }));
+  // Read once: Monaco takes these when it's created.
+  const [small] = useState(() => matchMedia("(max-width: 1023px)").matches);
   const onMount: OnMount = (editor, monaco) => {
     editorRef.current = editor;
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => onRun());
@@ -126,7 +144,9 @@ export function CodeEditor({
         smoothScrolling: true,
         bracketPairColorization: { enabled: false },
         renderLineHighlight: "none",
-        lineNumbersMinChars: 3,
+        lineNumbersMinChars: small ? 2 : 3,
+        // Phones: long lines wrap, and the space goes to the code.
+        ...(small && { wordWrap: "on", wrappingIndent: "indent", folding: false, glyphMargin: false, lineDecorationsWidth: 10 }),
         overviewRulerLanes: 0,
       }}
     />

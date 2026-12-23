@@ -12,7 +12,7 @@ export function TestPanel({ run, running, onContinue }: { run: TestRun | null; r
   const logs = run?.outcome.kind === "result" ? run.outcome.result.logs : [];
 
   return (
-    <div className="flex h-80 shrink-0 flex-col border-t border-line bg-canvas lg:h-[38%]">
+    <div className="flex min-h-0 flex-1 flex-col border-line bg-canvas lg:h-[38%] lg:flex-none lg:border-t">
       <div className="flex h-[42px] shrink-0 items-end gap-3 border-b border-line pl-4 pr-3.5 sm:pl-6">
         <Tabs
           small

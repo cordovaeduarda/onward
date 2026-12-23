@@ -133,6 +133,18 @@
     }
   }
 
+  /* A phone needs the full width for code; the back arrow leads to the menu. Hidden routes stay in the page, so skip those. */
+  @media (max-width: 639px) {
+    .menu-space:has(~ .workspace:not([style*="none"])) {
+      display: none;
+    }
+  }
+
+  /* Important, to win over the display utilities on the same element. */
+  [data-keyboard] .hide-with-keyboard {
+    display: none !important;
+  }
+
   /* Content that opens downward: animates from no height to its natural height. */
   .fold {
     display: grid;
@@ -148,6 +160,14 @@
     grid-template-rows: 1fr;
     visibility: visible;
     opacity: 1;
+  }
+}
+
+/* iOS zooms the page into any focused field with text under 16px. */
+@media (pointer: coarse) {
+  input,
+  textarea {
+    font-size: 16px !important;
   }
 }
 

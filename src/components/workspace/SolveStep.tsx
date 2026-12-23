@@ -11,6 +11,7 @@ import { describeInput, format, type RunMode } from "@/lib/runner/harness";
 import { starterCode } from "@/lib/starter";
 import type { Problem } from "@/lib/types";
 import { CodeEditor, type CodeEditorHandle } from "./CodeEditor";
+import { CodeKeys } from "./CodeKeys";
 import { PLAN_PROMPTS, ProblemMeta } from "./ProblemInfo";
 import { TestPanel } from "./TestPanel";
 import { PlanField } from "./UnderstandStep";
@@ -24,7 +25,14 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "solution", label: "Solution" },
 ];
 
-/** Step 2: the problem on the left, the editor and its tests on the right. */
+type Pane = "problem" | "code" | "tests";
+const PANES: { id: Pane; label: string }[] = [
+  { id: "problem", label: "Problem" },
+  { id: "code", label: "Code" },
+  { id: "tests", label: "Tests" },
+];
+
+/** Step 2: the problem on the left, the editor and its tests on the right. Small screens show one of the three at a time. */
 export function SolveStep({
   problem,
   reviewMode,
@@ -50,15 +58,37 @@ export function SolveStep({
 }) {
   const editor = useRef<CodeEditorHandle>(null);
   const [tab, setTab] = useState<Tab>("description");
+  const [pane, setPane] = useState<Pane>("code");
+  const start = (mode: RunMode) => {
+    setPane("tests");
+    onRun(mode);
+  };
+  const reset = () => editor.current?.replace(starterCode(problem));
   // The editor binds its shortcuts once, so they go through a ref to the latest callback.
-  const runRef = useRef(onRun);
+  const runRef = useRef(start);
   useEffect(() => {
-    runRef.current = onRun;
+    runRef.current = start;
   });
 
+  const runButtons = (
+    <>
+      <button className={buttonStyles.quiet} disabled={!!running} onClick={() => start("examples")} title="Run the examples (Ctrl+Enter)">
+        <PlayIcon className="size-3.5 text-good" /> Run
+      </button>
+      <button className={buttonStyles.quiet} disabled={!!running} onClick={() => start("all")} title="Check every test and finish the problem (Ctrl+Shift+Enter)">
+        <SendIcon className="size-3.5 text-accent" /> Submit
+      </button>
+    </>
+  );
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
-      <section className="flex shrink-0 flex-col border-line lg:min-h-0 lg:w-2/5 lg:border-r">
+    <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+      <div className="flex h-11 shrink-0 items-end justify-between border-b border-line pl-4 pr-1 lg:hidden">
+        <Tabs small tabs={PANES} value={pane} onChange={setPane} />
+        <div className="flex h-full items-center">{runButtons}</div>
+      </div>
+
+      <section className={`${pane === "problem" ? "flex" : "hidden"} min-h-0 flex-1 flex-col overflow-y-auto border-line lg:flex lg:w-2/5 lg:flex-none lg:overflow-hidden lg:border-r`}>
         <div className="border-b border-line px-4 pt-5 sm:px-6">
           <h1 className="text-[22px] font-semibold leading-tight text-ink">{problem.title}</h1>
           <ProblemMeta problem={problem} reviewMode={reviewMode} />
@@ -83,29 +113,27 @@ export function SolveStep({
         </div>
       </section>
 
-      <section className="flex min-w-0 flex-1 flex-col border-t border-line bg-inset lg:border-t-0">
-        <div className="flex h-11 shrink-0 items-center border-b border-line bg-side pr-2 sm:pr-3.5">
+      <section className={`${pane === "problem" ? "hidden" : "flex"} min-h-0 min-w-0 flex-1 flex-col bg-inset lg:flex`}>
+        <div className="hidden h-11 shrink-0 items-center border-b border-line bg-side pr-3.5 lg:flex">
           {/* One pixel taller than the bar, so the tab runs into the editor. */}
-          <div className="-mb-px flex h-[45px] min-w-0 items-center gap-2 border-r border-line bg-inset px-3 font-mono text-[13px] text-ink shadow-[inset_0_2px_var(--accent)] sm:px-[18px]">
+          <div className="-mb-px flex h-[45px] min-w-0 items-center gap-2 border-r border-line bg-inset font-mono text-[13px] text-ink shadow-[inset_0_2px_var(--accent)] px-[18px]">
             <CodeIcon className="size-3.5 text-accent" />
             <span className="truncate">{problem.id}.ts</span>
           </div>
           <div className="ml-auto flex items-center gap-0.5">
-            <button className={`${buttonStyles.quiet} !text-muted`} onClick={() => editor.current?.replace(starterCode(problem))} title="Back to the starter code. Ctrl+Z undoes it.">
+            <button className={`${buttonStyles.quiet} !text-muted`} onClick={reset} title="Back to the starter code. Ctrl+Z undoes it.">
               Reset
             </button>
-            <button className={buttonStyles.quiet} disabled={!!running} onClick={() => onRun("examples")} title="Run the examples (Ctrl+Enter)">
-              <PlayIcon className="size-3.5 text-good" /> Run
-            </button>
-            <button className={buttonStyles.quiet} disabled={!!running} onClick={() => onRun("all")} title="Check every test and finish the problem (Ctrl+Shift+Enter)">
-              <SendIcon className="size-3.5 text-accent" /> Submit
-            </button>
+            {runButtons}
           </div>
         </div>
-        <div className="h-[420px] shrink-0 lg:h-auto lg:min-h-0 lg:flex-1 lg:shrink">
+        <div className={`${pane === "code" ? "block" : "hidden"} min-h-0 flex-1 lg:block`}>
           <CodeEditor ref={editor} initialValue={code} onChange={onCode} onRun={() => runRef.current("examples")} onSubmit={() => runRef.current("all")} />
         </div>
-        <TestPanel run={run} running={running} onContinue={onContinue} />
+        {pane === "code" && <CodeKeys editor={editor} onReset={reset} />}
+        <div className={`${pane === "tests" ? "flex" : "hidden"} min-h-0 flex-1 flex-col lg:contents`}>
+          <TestPanel run={run} running={running} onContinue={onContinue} />
+        </div>
       </section>
     </div>
   );
