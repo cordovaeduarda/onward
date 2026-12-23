@@ -1,6 +1,7 @@
 import type { DesignProblem, FunctionProblem, ParamKind, Problem } from "../types";
 import { matches } from "./compare";
 import { compile, CompileError, functionName, paramNames } from "./compile";
+import { inspect } from "./inspect";
 import { fromList, fromTree, ListNode, toList, toTree, TreeNode } from "./structures";
 
 export type RunMode = "examples" | "all";
@@ -39,7 +40,7 @@ function errorMessage(e: unknown): string {
 
 function makeConsole(logs: string[]) {
   const push = (...args: unknown[]) => {
-    if (logs.length < MAX_LOGS) logs.push(args.map((a) => (typeof a === "string" ? a : format(a))).join(" "));
+    if (logs.length < MAX_LOGS) logs.push(args.map((a) => (typeof a === "string" ? a : inspect(a))).join(" "));
     else if (logs.length === MAX_LOGS) logs.push("… output truncated");
   };
   return { log: push, info: push, warn: push, error: push, debug: push };
